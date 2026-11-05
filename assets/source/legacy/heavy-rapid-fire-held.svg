@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="320" viewBox="0 0 700 320">
+<title>Heavy rapid-fire gun held - vector artwork</title>
+<defs><linearGradient id="m" x2="0" y2="1"><stop stop-color="#9db8cf"/><stop offset=".45" stop-color="#425a75"/><stop offset="1" stop-color="#18283e"/></linearGradient><linearGradient id="o" x2="0" y2="1"><stop stop-color="#ffe17a"/><stop offset=".5" stop-color="#ff9f1c"/><stop offset="1" stop-color="#c65a12"/></linearGradient></defs>
+<!-- six-barrel muzzle on left --> <circle cx="107" cy="158" r="78" fill="url(#o)" stroke="#142238" stroke-width="13"/><circle cx="107" cy="158" r="58" fill="#25384f" stroke="#142238" stroke-width="8"/>
+<g fill="#101d30" stroke="#91a8be" stroke-width="5"><circle cx="107" cy="119" r="12"/><circle cx="140" cy="139" r="12"/><circle cx="140" cy="177" r="12"/><circle cx="107" cy="197" r="12"/><circle cx="74" cy="177" r="12"/><circle cx="74" cy="139" r="12"/></g>
+<g stroke="#142238" stroke-width="10"><rect x="164" y="116" width="294" height="20" rx="8" fill="url(#m)"/><rect x="164" y="143" width="294" height="20" rx="8" fill="url(#m)"/><rect x="164" y="170" width="294" height="20" rx="8" fill="url(#m)"/></g>
+<path d="M181 121 H429 M181 148 H429 M181 175 H429" stroke="#a8c1d7" stroke-width="4" stroke-linecap="round"/>
+<path d="M444 101 H523 Q548 101 558 125 V192 Q548 215 523 215 H444Z" fill="url(#m)" stroke="#142238" stroke-width="12"/>
+<path d="M469 102 V72 Q469 55 487 55 H560 Q578 55 578 72 V102Z" fill="url(#o)" stroke="#142238" stroke-width="11"/>
+<path d="M486 69 H560" stroke="#ffe8a3" stroke-width="6" stroke-linecap="round"/>
+<path d="M476 209 L525 209 L515 250 Q512 261 500 261 H489 Q476 258 476 246Z" fill="url(#o)" stroke="#142238" stroke-width="10"/>
+<path d="M353 210 H399 L391 256 Q388 266 377 266 H365 Q353 263 353 251Z" fill="url(#m)" stroke="#142238" stroke-width="10"/>
+<path d="M367 222 H387" stroke="#9db6cd" stroke-width="5" stroke-linecap="round"/>
+<path d="M563 121 L610 121 L610 195 L563 195Z" fill="url(#o)" stroke="#142238" stroke-width="10"/>
+<path d="M621 128 Q658 142 658 158 Q658 174 621 188Z" fill="#25384f" stroke="#142238" stroke-width="11"/>
+<circle cx="214" cy="106" r="5" fill="#ffcf55"/><circle cx="424" cy="199" r="5" fill="#ffcf55"/>
+</svg>

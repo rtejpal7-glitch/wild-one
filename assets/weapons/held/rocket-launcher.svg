@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 240 100">
+<title>Rocket launcher (held, muzzle faces right)</title>
+<defs>
+ <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fc3ff"/><stop offset=".45" stop-color="#2a7be0"/><stop offset="1" stop-color="#173f8f"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset=".5" stop-color="#ffb21c"/><stop offset="1" stop-color="#d06a0c"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".5" stop-color="#f0302c"/><stop offset="1" stop-color="#a5141f"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d8e6"/><stop offset=".5" stop-color="#5f7590"/><stop offset="1" stop-color="#2a3a52"/></linearGradient>
+</defs>
+<g stroke="#142238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <!-- pistol grip with trigger guard (rear hand) -->
+ <path d="M84 58 L104 58 L101 88 Q100 94 94 94 L88 94 Q82 93 82 87 Z" fill="url(#steel)"/>
+ <path d="M104 60 Q118 62 117 72 Q116 79 108 79" fill="none"/>
+ <!-- forward support grip (front hand) -->
+ <path d="M144 58 L162 58 L160 86 Q159 91 153 91 L149 91 Q143 90 143 85 Z" fill="url(#gold)"/>
+ <!-- rear exhaust flare -->
+ <path d="M8 26 L34 33 L34 61 L8 68 Q3 47 8 26 Z" fill="url(#gold)"/>
+ <!-- main tube -->
+ <rect x="30" y="30" width="176" height="34" rx="9" fill="url(#tube)"/>
+ <!-- bands -->
+ <rect x="54" y="28" width="12" height="38" rx="3" fill="url(#gold)"/>
+ <rect x="168" y="28" width="12" height="38" rx="3" fill="url(#gold)"/>
+ <!-- top sight -->
+ <path d="M96 30 L96 18 Q96 13 101 13 L128 13 Q133 13 133 18 L133 30 Z" fill="url(#gold)"/>
+ <!-- front ring and rocket nose -->
+ <rect x="200" y="26" width="12" height="42" rx="4" fill="url(#steel)"/>
+ <path d="M212 33 L222 33 Q238 40 238 47 Q238 54 222 61 L212 61 Z" fill="url(#red)"/>
+</g>
+<!-- highlights -->
+<path d="M38 36 H198" stroke="#bfe6ff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+<path d="M102 18 H127" stroke="#fff6c4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M216 37 Q228 40 232 45" stroke="#ffd2c9" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M76 42 H150" stroke="#123067" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+<circle cx="80" cy="56" r="2.2" fill="#ffd34d"/><circle cx="150" cy="56" r="2.2" fill="#ffd34d"/>
+</svg>

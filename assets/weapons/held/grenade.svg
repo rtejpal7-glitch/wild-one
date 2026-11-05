@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="220" viewBox="0 0 100 110">
+<title>Grenade (held)</title>
+<defs>
+ <radialGradient id="g" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#d4ff6a"/><stop offset=".45" stop-color="#6ccf24"/><stop offset="1" stop-color="#2a7a1c"/></radialGradient>
+ <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e3ee"/><stop offset="1" stop-color="#5f7590"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset="1" stop-color="#e08a0c"/></linearGradient>
+</defs>
+<g stroke="#142238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M60 22 Q78 22 80 38 Q81 48 72 52" fill="none" stroke="#ffb21c" stroke-width="7"/>
+ <path d="M60 22 Q78 22 80 38 Q81 48 72 52" fill="none" stroke="#142238" stroke-width="2.5"/>
+ <rect x="36" y="10" width="28" height="16" rx="4" fill="url(#cap)"/>
+ <rect x="32" y="22" width="36" height="12" rx="4" fill="url(#gold)"/>
+ <ellipse cx="50" cy="68" rx="36" ry="38" fill="url(#g)"/>
+</g>
+<g fill="none" stroke="#1f6d1d" stroke-width="3.5" stroke-linecap="round" opacity=".85">
+ <path d="M18 56 Q50 66 82 56"/><path d="M15 76 Q50 86 85 76"/><path d="M22 94 Q50 102 78 94"/>
+ <path d="M38 34 Q30 68 38 104"/><path d="M62 34 Q70 68 62 104"/>
+</g>
+<path d="M26 50 Q34 40 44 39" fill="none" stroke="#efffb8" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

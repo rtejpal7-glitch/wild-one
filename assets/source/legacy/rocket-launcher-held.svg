@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="300" viewBox="0 0 700 300">
+<title>Rocket launcher held - vector artwork</title>
+<defs>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#9db8cf"/><stop offset=".45" stop-color="#425a75"/><stop offset="1" stop-color="#18283e"/></linearGradient>
+ <linearGradient id="orange" x2="0" y2="1"><stop stop-color="#ffdf72"/><stop offset=".5" stop-color="#ff9f1c"/><stop offset="1" stop-color="#c65a12"/></linearGradient>
+</defs>
+<!-- barrel and rear exhaust --> 
+<path d="M105 93 L555 93 Q579 93 590 117 L590 181 Q579 205 555 205 L105 205 Z" fill="url(#metal)" stroke="#142238" stroke-width="13" stroke-linejoin="round"/>
+<path d="M75 79 L145 79 L145 219 L75 219 Q54 149 75 79Z" fill="url(#orange)" stroke="#142238" stroke-width="12"/>
+<path d="M32 102 L75 85 L110 103 L110 197 L75 215 L32 198 Q7 150 32 102Z" fill="#d7e3ef" stroke="#142238" stroke-width="12"/>
+<path d="M22 111 L60 99 L87 116 L87 184 L60 201 L22 189 Q1 150 22 111Z" fill="#f3433f" stroke="#142238" stroke-width="10"/>
+<path d="M25 120 L55 111 L70 121 L43 130Z" fill="#ffb7a0"/>
+<path d="M151 98 L177 98 L177 200 L151 200Z M475 98 L500 98 L500 200 L475 200Z" fill="url(#orange)" stroke="#142238" stroke-width="9"/>
+<path d="M193 113 H440 V185 H193Z" fill="#25384f" stroke="#142238" stroke-width="8"/>
+<path d="M216 126 H411" stroke="#9db6cd" stroke-width="7" stroke-linecap="round"/>
+<path d="M540 104 L574 104 L574 194 L540 194Z" fill="#f59e0b" stroke="#142238" stroke-width="9"/>
+<!-- top sight --> <path d="M291 89 V60 Q291 48 305 48 H381 Q395 48 395 60 V89Z" fill="url(#orange)" stroke="#142238" stroke-width="10"/>
+<path d="M305 59 H380" stroke="#ffe8a3" stroke-width="6" stroke-linecap="round"/>
+<!-- trigger and rear pistol grip, located just behind center --> 
+<path d="M305 200 L360 200 L352 229 Q348 242 336 242 H315 Q304 239 305 226Z" fill="url(#orange)" stroke="#142238" stroke-width="10"/>
+<path d="M319 210 L343 210 L339 229 L322 229Z" fill="#283b53"/>
+<path d="M360 201 Q387 204 386 222 Q385 235 372 235" fill="none" stroke="#142238" stroke-width="9" stroke-linecap="round"/>
+<!-- forward support grip --> <path d="M435 200 H478 L468 242 Q466 251 455 251 H444 Q433 248 434 238Z" fill="url(#metal)" stroke="#142238" stroke-width="10"/>
+<path d="M445 213 H465" stroke="#9db6cd" stroke-width="5" stroke-linecap="round"/>
+<!-- highlights / bolts --> <circle cx="198" cy="107" r="5" fill="#ffcf55"/><circle cx="450" cy="107" r="5" fill="#ffcf55"/><circle cx="198" cy="191" r="5" fill="#ffcf55"/>
+</svg>

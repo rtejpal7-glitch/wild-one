@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="340" viewBox="0 0 300 340">
+<title>Grenade held - vector artwork</title>
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#b8fa42"/><stop offset=".55" stop-color="#54c51d"/><stop offset="1" stop-color="#227d20"/></linearGradient></defs>
+<path d="M104 87 V57 Q104 40 122 40 H177 Q194 40 194 57 V87" fill="#8fa6bb" stroke="#142238" stroke-width="11"/>
+<path d="M117 51 H177" stroke="#e1edf7" stroke-width="6" stroke-linecap="round"/>
+<path d="M179 64 Q215 68 221 97 Q225 115 207 132" fill="none" stroke="#ffad21" stroke-width="16" stroke-linecap="round"/>
+<path d="M179 64 Q215 68 221 97 Q225 115 207 132" fill="none" stroke="#142238" stroke-width="6" stroke-linecap="round"/>
+<rect x="98" y="77" width="105" height="32" rx="10" fill="#ffad21" stroke="#142238" stroke-width="9"/>
+<path d="M150 103 C88 94 50 137 52 196 C54 255 95 292 150 295 C205 292 246 255 248 196 C250 137 212 94 150 103Z" fill="url(#g)" stroke="#142238" stroke-width="13"/>
+<g fill="none" stroke="#1d7c20" stroke-width="8" stroke-linecap="round"><path d="M76 145 Q150 174 224 145"/><path d="M62 186 Q150 214 238 186"/><path d="M76 230 Q150 254 224 230"/><path d="M112 116 Q93 195 112 274"/><path d="M188 116 Q207 195 188 274"/></g>
+<path d="M84 132 Q106 112 127 115" fill="none" stroke="#d8ff8a" stroke-width="9" stroke-linecap="round"/>
+</svg>

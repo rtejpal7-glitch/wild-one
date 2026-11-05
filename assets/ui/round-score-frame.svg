@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 440 180">
+<defs>
+ <linearGradient id="navy" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#183b67"/><stop offset=".48" stop-color="#102849"/><stop offset="1" stop-color="#07182f"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#43e3ff"/><stop offset=".22" stop-color="#12b8f5"/><stop offset="1" stop-color="#0874d8"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff817a"/><stop offset=".22" stop-color="#ff5259"/><stop offset="1" stop-color="#d9233d"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff6a0"/><stop offset=".35" stop-color="#ffc83d"/><stop offset="1" stop-color="#e88b10"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a8f4ff"/><stop offset=".45" stop-color="#4a9ce4"/><stop offset="1" stop-color="#14365e"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-25%" width="140%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+</defs>
+<!-- cast shadow -->
+<path d="M36 50 Q40 27 70 27 H164 Q180 8 220 8 Q260 8 276 27 H370 Q400 27 404 50 L396 115 Q391 135 365 136 H75 Q49 135 44 115Z" fill="#06162c" opacity=".42" filter="url(#shadow)" transform="translate(0 5)"/>
+<!-- unified outer chassis -->
+<path d="M34 47 Q38 25 67 25 H163 Q180 5 220 5 Q260 5 277 25 H373 Q402 25 406 47 L396 112 Q392 134 365 135 H75 Q48 134 44 112Z" fill="url(#navy)" stroke="#06142a" stroke-width="5" stroke-linejoin="round"/>
+<path d="M38 47 Q43 29 69 29 H164 Q181 10 220 10 Q259 10 276 29 H371 Q397 29 402 47" fill="none" stroke="url(#edge)" stroke-width="5" stroke-linecap="round"/>
+<!-- left blue score panel -->
+<path d="M48 50 Q50 37 70 37 H168 Q181 51 181 70 V104 Q177 120 159 120 H70 Q52 119 49 103Z" fill="url(#blue)" stroke="#06264c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M57 52 Q60 43 73 43 H162 Q173 55 173 71 V101 Q171 112 157 112 H72 Q60 112 58 100Z" fill="none" stroke="#73edff" stroke-width="2.4" opacity=".9"/>
+<path d="M65 48 H153" stroke="#d2fbff" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+<!-- right red score panel -->
+<path d="M392 50 Q390 37 370 37 H272 Q259 51 259 70 V104 Q263 120 281 120 H370 Q388 119 391 103Z" fill="url(#red)" stroke="#06264c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M383 52 Q380 43 367 43 H278 Q267 55 267 71 V101 Q269 112 283 112 H368 Q380 112 382 100Z" fill="none" stroke="#ffb0a5" stroke-width="2.4" opacity=".9"/>
+<path d="M287 48 H375" stroke="#ffe1d8" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+<!-- gold side accents -->
+<path d="M64 29 H92 L99 37 H68Z" fill="url(#gold)" stroke="#70431c" stroke-width="2"/>
+<path d="M348 37 L355 29 H383 L379 37Z" fill="url(#gold)" stroke="#70431c" stroke-width="2"/>
+<!-- center gold wings -->
+<path d="M170 116 L190 121 L200 132 L174 127 L164 121Z" fill="url(#gold)" stroke="#754515" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M270 116 L250 121 L240 132 L266 127 L276 121Z" fill="url(#gold)" stroke="#754515" stroke-width="2.5" stroke-linejoin="round"/>
+<!-- top round banner -->
+<path d="M143 28 Q143 16 158 16 H282 Q297 16 297 28 V42 Q297 56 282 56 H158 Q143 56 143 42Z" fill="url(#navy)" stroke="#06142a" stroke-width="4"/>
+<path d="M151 29 Q151 23 160 23 H280 Q289 23 289 29 V40 Q289 48 280 48 H160 Q151 48 151 40Z" fill="#244a76" stroke="#5d85b4" stroke-width="1.8"/>
+<!-- crown -->
+<path d="M193 16 L198 3 L210 11 L220 -2 L230 11 L242 3 L247 16 Q220 24 193 16Z" fill="url(#gold)" stroke="#704018" stroke-width="3" stroke-linejoin="round"/>
+<path d="M201 14 L205 7 L212 13 L220 4 L228 13 L235 7 L239 14Z" fill="#ffed78" opacity=".65"/>
+<!-- mascot medallion frame, center left clear for live mascot -->
+<circle cx="220" cy="82" r="37" fill="#07172f" stroke="#06142a" stroke-width="4"/>
+<circle cx="220" cy="82" r="33" fill="url(#gold)" stroke="#ffe889" stroke-width="2"/>
+<circle cx="220" cy="82" r="28.5" fill="#f8f9ff" stroke="#f0529b" stroke-width="5"/>
+<path d="M200 60 A28 28 0 0 1 239 61" fill="none" stroke="#ffafd5" stroke-width="3.5" stroke-linecap="round"/>
+<!-- timer body -->
+<circle cx="220" cy="143" r="31" fill="#07172f" stroke="#06142a" stroke-width="4"/>
+<circle cx="220" cy="143" r="26.5" fill="#f9fbff" stroke="#b8cbe2" stroke-width="2.5"/>
+<circle cx="220" cy="143" r="29" fill="none" stroke="#f0529b" stroke-width="5" opacity=".95"/>
+</svg>

@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><base href="../"></head><body style="margin:0;background:#bfe3f7">
+<canvas id="c" width="1000" height="700"></canvas>
+<script src="src/config.js"></script><script src="src/settings.js"></script><script src="src/assets.js"></script>
+<script src="src/audio.js"></script><script src="src/effects.js"></script><script src="src/physics.js"></script>
+<script src="src/character-rig.js"></script>
+<script>
+MB.view={scale:2};
+const cv=document.getElementById('c'); cv.width=2000; cv.height=1400; cv.style.width='1000px';
+const ctx=cv.getContext('2d'); MB.Assets.preloadAll();
+const params=new URLSearchParams(location.search); const zoom=+params.get('zoom')||1;
+function mk(charId,x,y,wi,aim,facing,extra){return Object.assign({charId,x,y,w:40,h:62,facing,aim,vx:0,vy:0,kvx:0,onGround:true,hp:100,weaponIndex:wi,ammo:[5,3,2]},extra||{});}
+MB.Assets.whenLoaded(()=>{
+  ctx.setTransform(2*zoom,0,0,2*zoom,0,0);
+  ctx.fillStyle='#bfe3f7'; ctx.fillRect(0,0,1000,700);
+  let row=0;
+  const aims=[-5,20,45,80];
+  for(const ch of (params.get('ch')?[params.get('ch')]:['milo','bao'])) for(let wi=0;wi<3;wi++){
+    const y=20+row*112; row++;
+    let col=0;
+    for(const f of [1,-1]) for(const aim of aims){
+      const p=mk(ch,30+col*118,y,wi,aim,f); MB.Rig.drawCharacter(ctx,p); col++;
+      ctx.fillStyle='#234'; ctx.font='9px sans-serif'; ctx.fillText(ch+' w'+wi+' a'+aim+' f'+f,p.x-10,y+74);
+      const m=MB.Rig.muzzleWorld(p,MB.WEAPONS[wi],aim,f); ctx.fillStyle='red'; ctx.fillRect(m.x-1.5,m.y-1.5,3,3);
+    }
+  }
+  document.title='done';
+});
+</script></body></html>

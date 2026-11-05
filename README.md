@@ -1,0 +1,72 @@
+# Milo & Bao — Wobbly Battle Arena
+
+A browser-based, turn-based cartoon artillery brawler inspired by *Wild Ones*. Plain HTML/CSS/JS, no build step.
+
+## Run
+Open `index.html` through any static server (e.g. VS Code Live Server, or `python3 -m http.server` in this folder).
+It also works straight from `file://`. The UI font (Lilita One) loads from Google Fonts; offline it falls back to Arial Black.
+
+## Controls
+| Action | Keys |
+|---|---|
+| Run | ← / → |
+| Jump (hold for higher) | ↑ |
+| Drop through a floating island / fast-fall | ↓ |
+| Aim up / down | A or W / D or S |
+| Fire | Space |
+| Next weapon / pick directly | Q / 1 2 3 (or click a deck card) |
+| Full arsenal | Tab or E |
+| Pause | Esc or P |
+| Next round | N or Enter |
+| Restart match | Backspace (pause menu or match-over screen only) |
+| Help / mute | H or Ctrl+I / M |
+
+Touch controls appear automatically on touch devices (Settings → Touch controls).
+
+## Project structure
+```
+index.html            page shell + script order
+styles/game.css       UI design system (all sizes scale with the canvas via --u)
+src/config.js         characters, rig points, weapons, loadouts, maps, key bindings, default settings
+src/settings.js       persisted settings (localStorage)
+src/assets.js         one-time image loading/cache
+src/audio.js          procedural Web Audio SFX + light music loop (no audio files)
+src/input.js          keyboard/touch input with exclusive contexts (game / arsenal / menu)
+src/physics.js        fixed-step character + projectile physics, shared shot simulation
+src/effects.js        particles, muzzle flashes, debris, damage numbers, shake, hit-stop
+src/world.js          4 map themes, cached parallax layers, destructible platforms, ambience
+src/character-rig.js  layered character rig, weapon-grip solver, all animation states
+src/combat.js         firing rules, projectiles, explosions, damage, trajectory guide
+src/game.js           match state machine: turns, pickups, falls/respawn, rounds, match end
+src/ai.js             CPU opponent (uses the same simulation as the guide)
+src/hud.js            health panels, 3-card weapon deck, round/score/timer HUD, banners
+src/arsenal.js        full arsenal panel (DOM)
+src/screens.js        menus: title, characters, weapons, maps, versus, round/victory/defeat/draw, pause, settings, help
+src/touch.js          on-screen touch buttons
+src/main.js           canvas scaling (HiDPI), fixed-step loop, camera, scene composition
+assets/characters/    rig layers cut from the original art (torso, head, legs, tail, portrait)
+assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in config.js)
+assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
+tools/build_layers.py regenerates the character layers from assets/source
+tools/test.js         automated Playwright gameplay tests (65 checks)
+test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
+```
+
+## Known bugs — resolution
+1. **Hands pasted on the weapon.** The sprites had paws painted in, and extra paws were drawn on top. The paws are now painted out of the art, and the character is split into layers: tail → legs → far arm → torso → head → weapon → far-hand fingers → near arm and fist. Each weapon defines rear and front grip points. Every frame the rig solves those grips from the aim angle and draws arms from the shoulders to them. The near fist wraps the trigger grip in front of the weapon; the far palm sits behind the foregrip with its fingers on a foreground layer.
+2. **Weapon / animation integration.** Weapon, arms and hands share one transform, so they move together through run, jump, fall, land, aim, fire and hurt. Both characters now face right in source art, so mirroring is one `scale(facing)` with no species-specific flips (this fixes Bao's facing issue). The old held art pointed backwards; it has been redrawn facing forward.
+3. **Arrow keys.** Input uses `KeyboardEvent.code`, ignores key repeat, prevents scrolling and focus stealing, and clears held keys on blur or context change. Movement now has acceleration and deceleration, coyote time, a jump buffer, variable jump height and drop-through.
+4. **Weapon cards.** The original code created images and attached event listeners inside `draw()` every frame, and `renderArsenal` was not global, so selecting a weapon threw an error. Now there is one `deckLayout()` used for both drawing and click hit-testing, one `selectWeapon()` for keys, mouse and the arsenal, and a distinct most-recent-first list.
+5. **Shortcut conflicts.** Exactly one input context is active. Menus and the arsenal never leak movement into gameplay; Backspace restart only works when paused or after the match.
+
+## Rules worth knowing
+- One shot per turn. The timer pauses while a shot resolves, and the next turn starts after projectiles and knockback settle.
+- Self-damage is halved. KO'ing both fighters in one resolution is a draw, and the result waits for projectiles still in flight.
+- If both players are out of ammo (and no ammo crate is on the field), the round is a draw. Draws award no point.
+- Falling into the sea costs 20 HP, ends your turn and respawns you with brief invulnerability.
+- The starting player alternates each round. HP, ammo, terrain and pickups reset per round; score and setup persist.
+
+## Tuning changes
+- Rocket speed 9.4 / gravity 0.2 (was 8.2 / 0.22). Grenade speed 7.6, with bounce and a 2.4 s fuse.
+- "Heavy Shell" is now a real heavy rapid-fire weapon: an 8-round burst of 6 damage each, 1 ammo per burst.
+- Shots no longer explode on reaching the top of the screen (an off-screen marker tracks them).

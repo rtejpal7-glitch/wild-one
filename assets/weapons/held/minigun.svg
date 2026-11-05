@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 240 100">
+<title>Heavy rapid-fire minigun (held, muzzle faces right)</title>
+<defs>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3e1ee"/><stop offset=".45" stop-color="#6b819b"/><stop offset="1" stop-color="#25344b"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset=".5" stop-color="#ffa51c"/><stop offset="1" stop-color="#cc5f0c"/></linearGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa37a"/><stop offset=".5" stop-color="#f05a2c"/><stop offset="1" stop-color="#a62a18"/></linearGradient>
+ <linearGradient id="drum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#d98a0c"/></linearGradient>
+</defs>
+<g stroke="#142238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <!-- rear pistol grip -->
+ <path d="M42 56 L60 56 L58 86 Q57 92 51 92 L46 92 Q40 91 40 85 Z" fill="url(#steel)"/>
+ <!-- front vertical handle -->
+ <path d="M120 58 L136 58 L134 86 Q133 91 128 91 L124 91 Q119 90 119 85 Z" fill="url(#gold)"/>
+ <!-- ammo drum -->
+ <rect x="66" y="56" width="40" height="30" rx="8" fill="url(#drum)"/>
+ <!-- barrels -->
+ <rect x="118" y="30" width="96" height="9" rx="4" fill="url(#steel)"/>
+ <rect x="118" y="42" width="100" height="9" rx="4" fill="url(#steel)"/>
+ <rect x="118" y="54" width="96" height="9" rx="4" fill="url(#steel)"/>
+ <!-- barrel clamps -->
+ <rect x="150" y="25" width="10" height="43" rx="3" fill="url(#gold)"/>
+ <rect x="198" y="26" width="9" height="41" rx="3" fill="url(#gold)"/>
+ <!-- receiver body -->
+ <path d="M24 30 Q24 22 32 22 L116 22 Q126 22 126 32 L126 60 Q126 68 116 68 L32 68 Q24 68 24 60 Z" fill="url(#body)"/>
+ <!-- carry handle -->
+ <path d="M58 22 L58 12 Q58 8 63 8 L98 8 Q103 8 103 12 L103 22" fill="none" stroke-width="5"/>
+ <!-- rear motor cap -->
+ <path d="M24 32 L12 36 Q8 46 12 56 L24 60 Z" fill="url(#steel)"/>
+</g>
+<path d="M32 28 H118" stroke="#ffd2c1" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<path d="M124 33 H208 M124 45 H212 M124 57 H208" stroke="#eef6ff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+<rect x="36" y="38" width="34" height="14" rx="4" fill="#25344b" stroke="#142238" stroke-width="3"/>
+<circle cx="44" cy="45" r="2.4" fill="#ffd34d"/><circle cx="54" cy="45" r="2.4" fill="#ffd34d"/><circle cx="64" cy="45" r="2.4" fill="#ffd34d"/>
+<path d="M72 61 H100" stroke="#fff4c0" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
