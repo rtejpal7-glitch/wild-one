@@ -14,7 +14,7 @@ MB.Assets.whenLoaded(()=>{
   ctx.fillStyle='#bfe3f7'; ctx.fillRect(0,0,1000,700);
   let row=0;
   const aims=[-5,20,45,80];
-  for(const ch of (params.get('ch')?[params.get('ch')]:['milo','bao'])) for(let wi=0;wi<3;wi++){
+  for(const ch of (params.get('ch')||'milo,bao').split(',')) for(let wi of (params.get('w')||'0,1,2').split(',').map(Number)){
     const y=20+row*112; row++;
     let col=0;
     for(const f of [1,-1]) for(const aim of aims){

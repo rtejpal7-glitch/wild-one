@@ -44,11 +44,11 @@ src/arsenal.js        full arsenal panel (DOM)
 src/screens.js        menus: title, characters, weapons, maps, versus, round/victory/defeat/draw, pause, settings, help
 src/touch.js          on-screen touch buttons
 src/main.js           canvas scaling (HiDPI), fixed-step loop, camera, scene composition
-assets/characters/    rig layers: milo/bao cut from the original painted art; tuck/rocco/ozzie/kira drawn as vector art
+assets/characters/    rig layers: milo/bao cut from the original painted art; tuck/rocco/ozzie/kira cut from assets/source/new-roster-reference.png
 assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in config.js)
 assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
-tools/build_new_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo)
+tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
 tools/test.js         automated Playwright gameplay tests (72 checks)
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
@@ -73,4 +73,8 @@ test/rig.html         rig preview sheet (all characters × weapons × aim angles
 - Shots no longer explode on reaching the top of the screen (an off-screen marker tracks them).
 
 ## Roster
-Milo (monkey), Bao (panda), Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo). The four newer fighters are vector-drawn to match the originals' style. To swap in painted art later, add a full-body PNG to `assets/source/`, cut it into layers with `build_layers.py`, and update the rig points in `src/config.js`.
+Milo (monkey), Bao (panda), Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo).
+Tuck, Rocco, Ozzie and Kira are cut straight from the reference sheet in `assets/source/new-roster-reference.png` (goggles, bandanas, bold outlines).
+- Kira's raised fists were painted out so rig arms can grip the weapons, the same way as Milo and Bao.
+- Ozzie holds weapons with wing-arms.
+- Tuck and Rocco walk on four legs, so their weapons sit on a swivelling harness mount (`mount` point in `src/config.js`) instead of being held.

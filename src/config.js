@@ -41,49 +41,49 @@ window.MB = window.MB || {};
       arm: { fur: '#2c2529', furLight: '#4d4349', outline: '#0f0b0d', paw: '#2c2529', pawShade: '#1a1517', pawLine: '#6e6166', thick: 6.2 },
       portraitBg: '#f4f5fa'
     },
-    // Vector-drawn roster (tools/build_new_characters.py): 800x840 source canvas, facing right.
+    // Roster cut from the reference sheet (tools/build_ref_characters.py); coordinates in crop pixels.
     tuck: {
       id: 'tuck', name: 'TUCK', fullName: 'Tuck the Tortoise', species: 'tortoise',
-      blurb: 'Slow to run, impossible to rattle. Carries his own bunker.',
-      art: 'assets/characters/tuck/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
-      origW: 800, origH: 840, height: 80,
-      anchor: [415, 828], neck: [430, 545], chest: [472, 632],
-      shoulderBack: [372, 600], shoulderFront: [560, 595],
-      hipBack: [320, 712], hipFront: [510, 718], tailPivot: [205, 705],
-      arm: { fur: '#6db541', furLight: '#a6e06a', outline: '#2f6a1e', paw: '#9fdc6a', pawShade: '#5aa335', pawLine: '#2f6a1e', thick: 6.4 },
+      blurb: 'Slow to run, impossible to rattle. Packs a shell-mounted cannon.',
+      art: 'assets/characters/tuck/', layers: ['torso', 'head', 'legBack', 'legFront'],
+      origW: 439, origH: 450, height: 66,
+      anchor: [215, 428], neck: [292, 252], chest: [300, 300], mount: [214, 302],
+      shoulderBack: [240, 290], shoulderFront: [320, 290],
+      hipBack: [78, 368], hipFront: [330, 345],
+      arm: { fur: '#7cc23a', furLight: '#a8dd5a', outline: '#050508', paw: '#7cc23a', pawShade: '#5c9a2a', pawLine: '#050508', thick: 7 },
       portraitBg: '#d8f3b0'
     },
     rocco: {
       id: 'rocco', name: 'ROCCO', fullName: 'Rocco the Rhino', species: 'rhino',
-      blurb: 'Big horn, bigger heart. Charges first, asks later.',
+      blurb: 'Big horn, bigger heart. Harness-mounted and charging.',
       art: 'assets/characters/rocco/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
-      origW: 800, origH: 840, height: 80,
-      anchor: [420, 826], neck: [430, 545], chest: [472, 636],
-      shoulderBack: [372, 602], shoulderFront: [572, 600],
-      hipBack: [320, 712], hipFront: [520, 716], tailPivot: [205, 690],
-      arm: { fur: '#9a93b2', furLight: '#cfc8e0', outline: '#4c4562', paw: '#b4adc9', pawShade: '#8a83a3', pawLine: '#4c4562', thick: 7.0 },
+      origW: 588, origH: 498, height: 70,
+      anchor: [290, 486], neck: [340, 282], chest: [330, 330], mount: [292, 318],
+      shoulderBack: [300, 330], shoulderFront: [380, 330],
+      hipBack: [126, 392], hipFront: [420, 410], tailPivot: [110, 286],
+      arm: { fur: '#8a8996', furLight: '#b4b3bf', outline: '#050508', paw: '#8a8996', pawShade: '#6a6977', pawLine: '#050508', thick: 8 },
       portraitBg: '#e4e0ef'
     },
     ozzie: {
       id: 'ozzie', name: 'OZZIE', fullName: 'Ozzie the Ostrich', species: 'ostrich',
       blurb: 'All legs and nerves. Lightning reflexes, feathery flair.',
       art: 'assets/characters/ozzie/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
-      origW: 800, origH: 840, height: 80,
-      anchor: [420, 826], neck: [455, 505], chest: [482, 600],
-      shoulderBack: [385, 575], shoulderFront: [560, 575],
-      hipBack: [345, 700], hipFront: [495, 700], tailPivot: [222, 620],
-      arm: { fur: '#36303f', furLight: '#6c6578', outline: '#120e16', paw: '#f2eef8', pawShade: '#c8c2d6', pawLine: '#8d859c', thick: 6.6 },
+      origW: 368, origH: 521, height: 88,
+      anchor: [190, 508], neck: [278, 234], chest: [272, 300],
+      shoulderBack: [226, 298], shoulderFront: [298, 292],
+      hipBack: [160, 372], hipFront: [232, 372], tailPivot: [160, 262],
+      arm: { fur: '#2f3046', furLight: '#55566e', outline: '#050508', paw: '#f6e2cc', pawShade: '#e2c4a6', pawLine: '#050508', thick: 7 },
       portraitBg: '#fbe3d6'
     },
     kira: {
       id: 'kira', name: 'KIRA', fullName: 'Kira the Kangaroo', species: 'kangaroo',
       blurb: 'Springy, scrappy and always ready to hop into the fight.',
       art: 'assets/characters/kira/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
-      origW: 800, origH: 840, height: 80,
-      anchor: [410, 828], neck: [440, 535], chest: [470, 628],
-      shoulderBack: [372, 592], shoulderFront: [560, 592],
-      hipBack: [320, 742], hipFront: [470, 744], tailPivot: [265, 725],
-      arm: { fur: '#c67d3e', furLight: '#f2bf83', outline: '#6b3810', paw: '#e9ac6c', pawShade: '#b06a30', pawLine: '#6b3810', thick: 6.2 },
+      origW: 446, origH: 511, height: 84,
+      anchor: [270, 497], neck: [278, 244], chest: [296, 306],
+      shoulderBack: [234, 284], shoulderFront: [322, 288],
+      hipBack: [200, 382], hipFront: [312, 420], tailPivot: [165, 420],
+      arm: { fur: '#ec8c34', furLight: '#f7b56a', outline: '#050508', paw: '#ec8c34', pawShade: '#c86f22', pawLine: '#050508', thick: 7 },
       portraitBg: '#fbe2c0'
     }
   };

@@ -21,6 +21,14 @@
     const h = weapon.held, chest = conv(c, c.chest);
     const sb = conv(c, c.shoulderBack), sf = conv(c, c.shoulderFront);
     const dir = [Math.cos(angle), Math.sin(angle)];
+    if (c.mount) {
+      // Harness-mounted weapon (four-legged fighters): pivot fixed on the body, no hands.
+      const m = conv(c, c.mount);
+      const pivot = [m[0] - dir[0] * kick, m[1] - dir[1] * kick];
+      if (!h.twoHanded) return { pivot, rear: pivot, front: null, muzzle: [m[0] + dir[0] * h.holdOut, m[1] + dir[1] * h.holdOut], back: null, angle, sb, sf };
+      const T = (p) => { const r = rot((p[0] - h.pivot[0]) * h.scale, (p[1] - h.pivot[1]) * h.scale, angle); return [pivot[0] + r[0], pivot[1] + r[1]]; };
+      return { pivot, rear: T(h.rear), front: h.front ? T(h.front) : null, muzzle: T(h.muzzle), back: h.back ? T(h.back) : null, angle, sb, sf };
+    }
     if (!h.twoHanded) {
       // One-handed throwables: held low at the hip on the near side, released in front of the chest.
       const held = [sb[0] - 4.5, sb[1] + 12.5];
@@ -191,6 +199,30 @@
     ctx.restore();
   }
 
+  // Leather harness saddle + clamp that holds a weapon on four-legged fighters.
+  function drawMount(ctx, c, weapon, hold, showItem) {
+    const s = c.height / 80, m = conv(c, c.mount);
+    ctx.save();
+    ctx.lineJoin = 'round';
+    // strap wrapping the body
+    ctx.strokeStyle = '#120a06'; ctx.lineWidth = 6.5 * s; ctx.beginPath(); ctx.moveTo(m[0] - 9 * s, m[1] - 6 * s); ctx.quadraticCurveTo(m[0] - 2 * s, m[1] + 10 * s, m[0] + 8 * s, m[1] + 12 * s); ctx.stroke();
+    ctx.strokeStyle = '#7a4520'; ctx.lineWidth = 4 * s; ctx.stroke();
+    // saddle block on a swivel
+    ctx.fillStyle = '#8a5228'; ctx.strokeStyle = '#120a06'; ctx.lineWidth = 1.8 * s;
+    ctx.beginPath(); ctx.roundRect(m[0] - 6 * s, m[1] - 2 * s, 12 * s, 8 * s, 2.5 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2b03a'; ctx.beginPath(); ctx.arc(m[0], m[1] + 2 * s, 2.2 * s, 0, TAU); ctx.fill(); ctx.stroke();
+    if (showItem) {
+      if (weapon.held.twoHanded) {
+        drawWeapon(ctx, weapon, hold);
+        // clamp band around the weapon at the pivot
+        ctx.translate(hold.pivot[0], hold.pivot[1]); ctx.rotate(hold.angle);
+        ctx.fillStyle = '#6b3a18'; ctx.strokeStyle = '#120a06'; ctx.lineWidth = 1.6 * s;
+        ctx.beginPath(); ctx.roundRect(-3 * s, -5.5 * s, 6 * s, 11 * s, 1.5 * s); ctx.fill(); ctx.stroke();
+      } else drawWeapon(ctx, weapon, { pivot: [m[0], m[1] - 4 * s], angle: 0 });
+    }
+    ctx.restore();
+  }
+
   function drawWeapon(ctx, weapon, hold) {
     const h = weapon.held, img = MB.Assets.image(h.src);
     if (!MB.Assets.ready(img)) return;
@@ -301,6 +333,16 @@
     }
     if (!twoHanded && p.ammo && p.ammo[p.weaponIndex] <= 0 && a.throwT >= 1) grenadeVisible = false;
 
+    if (c.mount) {
+      // Tail/legs already drawn; body, head, then the harness mount and weapon in front.
+      drawLayer(ctx, c, 'torso');
+      withPivot(ctx, conv(c, c.neck), headRot, () => drawLayer(ctx, c, 'head'));
+      if (showWeapon) drawMount(ctx, c, weapon, hold, twoHanded ? true : (a.throwT >= 0.42 && !(p.ammo && p.ammo[p.weaponIndex] <= 0)));
+      ctx.restore();
+      if (a.ko > 0.6) { const hc = conv(c, c.neck); for (let i = 0; i < 3; i++) { const an = t * 4 + i * TAU / 3; MB.FX.drawStar(ctx, hc[0] + Math.cos(an) * 14, hc[1] - 24 + Math.sin(an) * 4, 3.4, '#ffe36e', an); } }
+      ctx.restore();
+      return;
+    }
     // 1) far arm behind the torso
     if (showWeapon) {
       if (twoHanded) { drawArm(ctx, c, sf, hold.front, 1); drawPalmBack(ctx, c, hold.front, hold.angle); }
