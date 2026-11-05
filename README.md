@@ -44,11 +44,12 @@ src/arsenal.js        full arsenal panel (DOM)
 src/screens.js        menus: title, characters, weapons, maps, versus, round/victory/defeat/draw, pause, settings, help
 src/touch.js          on-screen touch buttons
 src/main.js           canvas scaling (HiDPI), fixed-step loop, camera, scene composition
-assets/characters/    rig layers cut from the original art (torso, head, legs, tail, portrait)
+assets/characters/    rig layers: milo/bao cut from the original painted art; tuck/rocco/ozzie/kira drawn as vector art
 assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in config.js)
 assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
-tools/build_layers.py regenerates the character layers from assets/source
-tools/test.js         automated Playwright gameplay tests (65 checks)
+tools/build_layers.py regenerates Milo/Bao layers from assets/source
+tools/build_new_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo)
+tools/test.js         automated Playwright gameplay tests (72 checks)
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
 
@@ -60,7 +61,7 @@ test/rig.html         rig preview sheet (all characters × weapons × aim angles
 5. **Shortcut conflicts.** Exactly one input context is active. Menus and the arsenal never leak movement into gameplay; Backspace restart only works when paused or after the match.
 
 ## Rules worth knowing
-- One shot per turn. The timer pauses while a shot resolves, and the next turn starts after projectiles and knockback settle.
+- Every turn lasts the full 15 s. Firing does not end it: you get one shot per turn and can keep moving until the timer runs out. If a shot is still flying when time is up, the next turn starts once it lands and everything settles. (Falling into the sea still ends your turn.)
 - Self-damage is halved. KO'ing both fighters in one resolution is a draw, and the result waits for projectiles still in flight.
 - If both players are out of ammo (and no ammo crate is on the field), the round is a draw. Draws award no point.
 - Falling into the sea costs 20 HP, ends your turn and respawns you with brief invulnerability.
@@ -70,3 +71,6 @@ test/rig.html         rig preview sheet (all characters × weapons × aim angles
 - Rocket speed 9.4 / gravity 0.2 (was 8.2 / 0.22). Grenade speed 7.6, with bounce and a 2.4 s fuse.
 - "Heavy Shell" is now a real heavy rapid-fire weapon: an 8-round burst of 6 damage each, 1 ammo per burst.
 - Shots no longer explode on reaching the top of the screen (an off-screen marker tracks them).
+
+## Roster
+Milo (monkey), Bao (panda), Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo). The four newer fighters are vector-drawn to match the originals' style. To swap in painted art later, add a full-body PNG to `assets/source/`, cut it into layers with `build_layers.py`, and update the rig points in `src/config.js`.
