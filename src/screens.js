@@ -33,8 +33,10 @@
         const col = (slot) => {
           const who = slot === 1 ? (setup.mode === 'cpu' ? 'YOU' : 'PLAYER 1') : (setup.mode === 'cpu' ? 'CPU' : 'PLAYER 2');
           const sel = setup['p' + slot].charId;
-          return '<div class="pick-col slot' + slot + '"><div class="pick-head">' + who + '</div>' +
-            MB.CHARACTER_ORDER.map(id => { const c = MB.CHARACTERS[id]; return '<button data-nav data-act="pick" data-slot="' + slot + '" data-id="' + id + '" class="char-card' + (sel === id ? ' chosen' : '') + '">' + portrait(id) + '<span class="cc-name">' + c.name + '</span><span class="cc-full">' + esc(c.fullName) + '</span><span class="cc-blurb">' + esc(c.blurb) + '</span></button>'; }).join('') + '</div>';
+          const c0 = MB.CHARACTERS[sel];
+          return '<div class="pick-col slot' + slot + '"><div class="pick-head">' + who + '</div><div class="char-grid">' +
+            MB.CHARACTER_ORDER.map(id => { const c = MB.CHARACTERS[id]; return '<button data-nav data-act="pick" data-slot="' + slot + '" data-id="' + id + '" class="char-card' + (sel === id ? ' chosen' : '') + '" title="' + esc(c.fullName) + '">' + portrait(id) + '<span class="cc-name">' + c.name + '</span></button>'; }).join('') +
+            '</div><div class="cc-info"><span class="cc-full">' + esc(c0.fullName) + '</span><span class="cc-blurb">' + esc(c0.blurb) + '</span></div></div>';
         };
         return '<div class="panel wide"><h2>CHOOSE YOUR FIGHTERS</h2><div class="pick-row">' + col(1) + '<div class="vs-mid">VS</div>' + col(2) + '</div>' +
           '<div class="row-btns"><button data-nav data-act="back" class="btn btn-ghost">◀ BACK</button><button data-nav data-act="next" class="btn btn-primary">NEXT: WEAPONS ▶</button></div></div>';

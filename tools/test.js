@@ -138,15 +138,22 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.keyboard.press('Space'); await p.waitForTimeout(60);
     const post = await P1(p);
     ok('Firing uses the selected weapon & spends exactly 1 ammo', post.ammo[0] === pre.ammo[0] - 1 && post.ammo[1] === pre.ammo[1] && post.ammo[2] === pre.ammo[2], JSON.stringify({ pre: pre.ammo, post: post.ammo }));
-    const phase = await st(p, () => MB.Game.phase);
-    ok('Shot puts the turn into resolving (timer paused)', phase === 'resolving');
+    const phase = await st(p, () => ({ phase: MB.Game.phase, active: MB.Game.activeId }));
+    ok('Firing does NOT end the turn early', phase.phase === 'turn' && phase.active === 1, JSON.stringify(phase));
     const t0 = await st(p, () => MB.Game.turnTime); await p.waitForTimeout(300); const t1 = await st(p, () => MB.Game.turnTime);
-    ok('Turn timer does not run while a shot resolves', t0 === t1 || (await st(p, () => MB.Game.phase)) === 'turn');
+    ok('Turn timer keeps running after firing', t1 < t0 - 150, `${t0} -> ${t1}`);
+    const mx0 = (await P1(p)).x; await p.keyboard.down('ArrowRight'); await p.waitForTimeout(300); await p.keyboard.up('ArrowRight'); const mx1 = (await P1(p)).x;
+    ok('Player can still move after firing', mx1 > mx0 + 20, `${mx0.toFixed(1)} -> ${mx1.toFixed(1)}`);
+    const a3 = (await P1(p)).ammo.slice(); await p.keyboard.press('Space'); await p.waitForTimeout(80);
+    ok('Only one shot per turn', JSON.stringify((await P1(p)).ammo) === JSON.stringify(a3));
+    await p.waitForTimeout(1500);
+    ok('Turn still belongs to the shooter until the 15 s run out', (await st(p, () => MB.Game.activeId)) === 1);
     // Selection blocked after firing
     const blocked = await st(p, () => MB.Game.selectWeapon(MB.Game.players[0], 1));
     ok('Weapon switching is locked after firing', blocked === false);
+    await st(p, () => { MB.Game.turnTime = 200; });
     await p.waitForFunction(() => MB.Game.phase === 'turn' && MB.Game.activeId === 2, null, { timeout: 8000 });
-    ok('Turn passes to player 2 after the shot settles', true);
+    ok('Turn passes to player 2 when the timer runs out', true);
     // Empty weapon cannot fire
     await st(p, () => { const q = MB.Game.players[1]; q.ammo[0] = 0; q.weaponIndex = 0; });
     const ammoBefore = await st(p, () => MB.Game.players[1].ammo.slice());
@@ -169,12 +176,11 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
       const pred = await st(p, () => { const G = MB.Game; const pr = MB.Combat.preview(G.active(), G); return { type: pr.sim.end.type, x: pr.sim.end.x, y: pr.sim.end.y }; });
       await st(p, () => { window.__explosions = []; });
       await p.keyboard.press('Space');
-      await p.waitForFunction(() => MB.Game.phase !== 'turn', null, { timeout: 3000 });
-      await p.waitForFunction(() => window.__explosions.length > 0 || MB.Game.phase === 'turn', null, { timeout: 8000 });
+      await p.waitForFunction(() => window.__explosions.length > 0, null, { timeout: 8000 }).catch(() => {});
       const ex = await st(p, () => window.__explosions[0]);
       const d = ex ? Math.hypot(ex.x - pred.x, ex.y - pred.y) : 999;
       ok(`Guide predicts actual impact (weapon ${wi}, aim ${aim}°)`, ex && d < 0.5, `pred=(${pred.x.toFixed(1)},${pred.y.toFixed(1)}) actual=${ex ? '(' + ex.x.toFixed(1) + ',' + ex.y.toFixed(1) + ')' : 'none'} d=${d.toFixed(3)}`);
-      await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 10000 });
+      await p.waitForFunction(() => MB.Combat.idle(), null, { timeout: 10000 });
       // Hand the turn back to the same player for the next case
       await st(p, () => { const G = MB.Game; G.beginTurn(1); G.players.forEach(q => { q.hp = 100; }); });
       await p.waitForTimeout(100);
@@ -281,13 +287,27 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     const { p, errs } = await newGame(b, { mode: 'cpu' });
     await st(p, () => { MB.Game.turnTime = 100; });
     await p.waitForFunction(() => MB.Game.activeId === 2, null, { timeout: 4000 });
-    await p.waitForFunction(() => MB.Game.phase === 'resolving' || MB.Game.activeId === 1, null, { timeout: 16000 });
-    const s = await st(p, () => ({ phase: MB.Game.phase, shots: MB.Game.players[1].stats.shots }));
-    ok('CPU takes its turn and fires', s.shots === 1, JSON.stringify(s));
+    await p.waitForFunction(() => MB.Game.players[1].stats.shots >= 1, null, { timeout: 16000 });
+    const s = await st(p, () => ({ phase: MB.Game.phase, shots: MB.Game.players[1].stats.shots, active: MB.Game.activeId }));
+    ok('CPU takes its turn and fires (turn continues)', s.shots === 1 && s.active === 2, JSON.stringify(s));
     // Arsenal cannot be opened on the CPU's turn; clicking cards does nothing
     await p.keyboard.press('Tab'); await p.waitForTimeout(100);
     ok('Arsenal is blocked on the CPU turn', (await st(p, () => MB.Arsenal.isOpen())) === false);
     ok('No page errors (cpu)', errs.length === 0, errs.join(' | '));
+    await p.close();
+  });
+
+  await run('roster', async () => {
+    const { p, errs } = await newGame(b);
+    const r = await st(p, () => MB.CHARACTER_ORDER.map(id => { const c = MB.CHARACTERS[id]; return { id, loaded: c.layers.concat(['portrait']).every(l => MB.Assets.ready(MB.Assets.image(c.art + l + '.png'))) }; }));
+    ok('All 6 characters load every rig layer', r.length === 6 && r.every(x => x.loaded), JSON.stringify(r));
+    for (const pair of [['tuck', 'rocco'], ['ozzie', 'kira']]) {
+      await st(p, (pair) => { const setup = { mode: 'pvp', p1: { charId: pair[0], loadout: 'balanced' }, p2: { charId: pair[1], loadout: 'balanced' }, mapId: 'meadow', bestOf: 3, cpuLevel: 'normal' }; MB.Game.startMatch(setup); }, pair);
+      await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+      await p.keyboard.press('Digit3'); await p.keyboard.press('Space'); await p.waitForTimeout(600);
+      ok(`Match plays with ${pair.join(' vs ')}`, (await st(p, () => MB.Game.players[0].stats.shots)) === 1);
+    }
+    ok('No page errors (roster)', errs.length === 0, errs.join(' | '));
     await p.close();
   });
 

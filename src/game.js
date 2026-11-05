@@ -163,7 +163,9 @@
   }
 
   // ---------------------------------------------------------------- events from combat
-  function onShotFired(p) { G.phase = 'resolving'; G.phaseTime = 0; G.settleTime = 0; G.banner = null; }
+  // Firing no longer ends the turn: the player keeps the full 15 s to reposition.
+  // One shot per turn still applies (firedThisTurn), and the timer keeps running.
+  function onShotFired(p) { G.banner = null; p.notice = 'SHOT FIRED — KEEP MOVING!'; p.noticeTimer = 1600; }
   function onExplosion() { /* hook for future map events */ }
   function onKnockout(p) {
     if (p.ko) return;
@@ -266,7 +268,7 @@
       if (p.y > MB.H + 70) {
         MB.FX.splash(Math.max(10, Math.min(MB.W - 10, p.x + p.w / 2)), MB.World.map.groundY + 30);
         MB.Audio.play('splash');
-        if (G.phase === 'turn' && p.id === G.activeId) { G.phase = 'resolving'; G.phaseTime = 0; G.settleTime = 0; } // falling ends your turn
+        if (G.phase === 'turn' && p.id === G.activeId) { G.phase = 'resolving'; G.phaseTime = 0; G.settleTime = 0; G.endReason = 'fell'; } // falling into the sea still ends your turn
         if (p.hp > 0) {
           MB.Combat.applyDamage(p, MB.FALL_PENALTY, G);
           if (p.hp > 0) {
@@ -298,11 +300,17 @@
     if (G.phase === 'turn') {
       G.turnTime -= S;
       if (G.turnTime <= 3000 && Math.ceil(G.turnTime / 1000) !== Math.ceil((G.turnTime + S) / 1000) && G.turnTime > 0) MB.Audio.play('tick');
-      if (G.turnTime <= 0) { G.turnTime = 0; endTurn('timeout'); }
+      if (G.turnTime <= 0) {
+        G.turnTime = 0;
+        // If a shot is still flying (or someone is still being knocked about), let it settle first.
+        const busy = !MB.Combat.idle() || G.players.some(p => p.hp > 0 && p.y <= MB.H && (!p.onGround || Math.abs(p.kvx) >= 0.6));
+        if (busy) { G.phase = 'resolving'; G.phaseTime = 0; G.settleTime = 0; G.endReason = act.firedThisTurn ? 'shot' : 'timeout'; }
+        else endTurn(act.firedThisTurn ? 'shot' : 'timeout');
+      }
     } else if (G.phase === 'resolving') {
       const settled = MB.Combat.idle() && G.players.every(p => p.hp <= 0 || (p.onGround && Math.abs(p.kvx) < 0.6) || p.y > MB.H);
       if (settled) G.settleTime += S; else G.settleTime = 0;
-      if (G.settleTime > 450 || (MB.Combat.idle() && G.phaseTime > 6000)) endTurn('shot');
+      if (G.settleTime > 450 || (MB.Combat.idle() && G.phaseTime > 6000)) endTurn(G.endReason || 'shot');
     } else if (G.phase === 'roundEnding') {
       // Let every projectile already in flight resolve before judging the round.
       if ((MB.Combat.idle() && G.phaseTime > 500) || G.phaseTime > 4000) {

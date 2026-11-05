@@ -99,6 +99,11 @@
       if (plan.t > plan.moveT || Math.abs(enemy.x - p.x) < 90) { plan.state = 'think'; plan.t = L.think * 0.4; }
       return out;
     }
+    if (plan.state === 'done') {
+      // Shot is away: step back from the blast zone while the turn timer runs out.
+      if (plan.t < 900 && p.onGround) { if (Math.sign(enemy.x - p.x) > 0) out.left = true; else out.right = true; }
+      return out;
+    }
     if (plan.state === 'aim') {
       const s = plan.shot;
       if (p.facing !== s.facing) { if (s.facing < 0) out.left = true; else out.right = true; return out; }
@@ -117,7 +122,7 @@
       plan.selected = true;
     }
     if (plan.state === 'fire' && !plan.fired) {
-      plan.fired = true;
+      plan.fired = true; plan.state = 'done'; plan.t = 0;
       if (!MB.Combat.fire(p, G)) { plan.fired = false; plan.selected = false; plan.state = 'think'; plan.t = 0; }
     }
   }

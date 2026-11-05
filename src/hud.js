@@ -260,7 +260,7 @@
   // Trajectory guide (dotted arc + impact marker + blast radius), drawn in world space.
   function trajectory(ctx, G) {
     const p = G.active();
-    if (!p || G.phase !== 'turn' || p.hp <= 0) return;
+    if (!p || G.phase !== 'turn' || p.hp <= 0 || p.firedThisTurn) return;
     const mode = MB.Settings.get().guide;
     if (mode === 'off') return;
     if (p.isCPU) return;
