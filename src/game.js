@@ -20,7 +20,7 @@
     const start = ld.start;
     return {
       id: slot, charId, name: MB.CHARACTERS[charId].name, isCPU: !!isCPU, loadout: ld.id,
-      x: sp.x, y: sp.y, w: MB.PLAYER_W, h: MB.PLAYER_H, vx: 0, vy: 0, kvx: 0,
+      x: sp.x + (MB.PLAYER_W - hitW(charId)) / 2, y: sp.y, w: hitW(charId), h: MB.PLAYER_H, vx: 0, vy: 0, kvx: 0,
       facing: slot === 1 ? 1 : -1, onGround: true, standingOn: null, coyote: 0, jumpBuf: 0, dropFrom: null, dropTimer: 0,
       aim: 25, hp: 100, shieldHits: 0, ammo: ld.ammo.slice(), weaponIndex: start,
       recent: [start, ...[0, 1, 2].filter(i => i !== start)],
@@ -29,6 +29,7 @@
     };
   }
 
+  function hitW(charId) { return MB.CHARACTERS[charId].hitW || MB.PLAYER_W; }
   function playerById(id) { return G.players[id - 1]; }
   function active() { return playerById(G.activeId); }
   function other(p) { return G.players[p.id === 1 ? 1 : 0]; }
@@ -41,6 +42,7 @@
     startRound();
   }
   function startRound() {
+    G.roundToken = (G.roundToken || 0) + 1;
     const s = G.setup;
     const map = MB.MAPS.find(m => m.id === s.mapId) || MB.MAPS[0];
     MB.World.load(map);
@@ -51,7 +53,7 @@
     G.firstTurnOfRound = G.round % 2 === 1 ? 1 : 2;
     G.activeId = G.firstTurnOfRound;
     G.turnTime = G.turnLimit = MB.TURN_DURATION;
-    G.roundResult = null; G.phase = 'intro'; G.phaseTime = 0; G.paused = false;
+    G.roundResult = null; G.dryTurns = 0; G.phase = 'intro'; G.phaseTime = 0; G.paused = false;
     G.banner = { text: 'ROUND ' + G.round, sub: 'Best of ' + s.bestOf, t: 0, life: 1500, big: true };
     MB.Input.clear();
     MB.Audio.play('roundStart');
@@ -60,6 +62,7 @@
   }
   // Menu backdrop: idle characters on the chosen map, no turns.
   function startDemo(mapId) {
+    G.roundToken = (G.roundToken || 0) + 1;
     G.mode = 'demo'; G.phase = 'idle';
     MB.World.load(MB.MAPS.find(m => m.id === mapId) || MB.MAPS[0]);
     MB.Combat.reset(); MB.FX.clear();
@@ -79,7 +82,7 @@
     G.banner = turnBanner(p, reason === 'timeout');
     MB.Input.clear();
     MB.Audio.play('turn');
-    if (totalAmmo(p) === 0) { G.turnTime = G.turnLimit = Math.min(G.turnLimit, MB.NO_AMMO_TURN); p.notice = 'NO AMMO — GRAB A CRATE!'; p.noticeTimer = 2000; }
+    if (totalAmmo(p) === 0) { p.notice = 'NO AMMO — GRAB A CRATE!'; p.noticeTimer = 2000; }
     if (p.isCPU && MB.AI) MB.AI.beginTurn(p, G);
   }
   function turnBanner(p, timeout) {
@@ -154,7 +157,7 @@
   function collect(p, it) {
     let label = '';
     if (it.type === 'health') { const b = p.hp; p.hp = Math.min(100, p.hp + 25); label = p.hp > b ? '+' + (p.hp - b) + ' HP' : 'HP FULL'; }
-    else if (it.type === 'ammo') { for (let i = 0; i < 3; i++) p.ammo[i] = Math.min(MB.AMMO_CAPS[i], p.ammo[i] + MB.AMMO_CRATE[i]); label = 'AMMO +'; if (p.id === G.activeId && G.phase === 'turn' && G.turnLimit < MB.TURN_DURATION) { /* keep timer */ } }
+    else if (it.type === 'ammo') { for (let i = 0; i < 3; i++) p.ammo[i] = Math.min(MB.AMMO_CAPS[i], p.ammo[i] + MB.AMMO_CRATE[i]); label = 'AMMO +'; }
     else { p.shieldHits = Math.min(4, p.shieldHits + 2); label = 'SHIELD x' + p.shieldHits; }
     MB.FX.pickupBurst(it.x + it.w / 2, it.y + it.h / 2, MB.PICKUP_TYPES[it.type].color);
     MB.FX.floatText(p.x + p.w / 2, p.y - 16, label, MB.PICKUP_TYPES[it.type].color, 16);
@@ -177,9 +180,12 @@
 
   function checkAmmoDraw() {
     // Agreed rule: both players out of ammo with nobody KO'd -> draw (unless an ammo crate is up for grabs).
-    if (G.players.some(p => totalAmmo(p) > 0)) return false;
+    if (G.players.some(p => totalAmmo(p) > 0)) { G.dryTurns = 0; return false; }
     if (!MB.Combat.idle()) return false;
-    if (G.pickups.some(it => it.type === 'ammo')) return false;
+    G.dryTurns = (G.dryTurns || 0) + 1;
+    // A crate on the field gives both fighters a chance to reach it, but not forever:
+    // after two dry turns each the round is a draw even if the crate is unreachable.
+    if (G.pickups.some(it => it.type === 'ammo') && G.dryTurns <= 4) return false;
     finishRound({ draw: true, reason: 'ammo' });
     return true;
   }
@@ -204,7 +210,8 @@
     }
     G.banner = { text: result.draw ? (result.reason === 'ammo' ? 'OUT OF AMMO — DRAW!' : 'DOUBLE KO — DRAW!') : 'K.O.!', t: 0, life: 1600, big: true };
     MB.Audio.play(result.draw ? 'draw' : 'roundEnd');
-    if (MB.Screens) setTimeout(() => MB.Screens.onRoundFinished(G), 1500);
+    const token = G.roundToken = (G.roundToken || 0) + 1;
+    if (MB.Screens) setTimeout(() => { if (G.roundToken === token && (G.phase === 'roundOver' || G.phase === 'matchOver')) MB.Screens.onRoundFinished(G); }, 1500);
   }
 
   function nextRound() {
@@ -317,6 +324,7 @@
         const dead = G.players.filter(p => p.hp <= 0);
         if (dead.length >= 2) finishRound({ draw: true, reason: 'double' });
         else if (dead.length === 1) finishRound({ winner: other(dead[0]).id });
+        else { G.phase = 'resolving'; G.phaseTime = 0; G.settleTime = 0; G.endReason = 'shot'; }
       }
     }
   }

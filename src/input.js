@@ -80,6 +80,7 @@
     isHeld(action) {
       if (context !== 'game') return false;
       if (virtualHeld.has(action)) return true;
+      if (virtualHeld.has(action)) return true;
       const codes = MB.BINDINGS[action];
       for (let i = 0; i < codes.length; i++) if (held.has(codes[i])) return true;
       return false;
@@ -90,6 +91,7 @@
     setVirtual(action, down) {
       if (context !== 'game') return;
       if (HOLD_ACTIONS.has(action)) { if (down) virtualHeld.add(action); else virtualHeld.delete(action); }
+      else if (action === 'jump') { if (down) { virtualHeld.add('jump'); gameQueue.push('jump'); } else virtualHeld.delete('jump'); }
       else if (down) {
         if (action === 'arsenal' || action === 'pause') dispatch(action);
         else gameQueue.push(action);

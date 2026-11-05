@@ -18,7 +18,7 @@
     p.facing = save;
     const sim = MB.Physics.simulate(spawn, MB.World.solids, [enemy], 520);
     const e = sim.end;
-    if (e.type === 'out' || e.type === 'timeout') return { score: -1, sim };
+    if (e.type === 'out' || e.type === 'timeout') return { score: -10, sim };
     const fakeEnemy = enemy, self = p;
     let dmgE = e.type === 'hit' ? weapon.damage : MB.Physics.blastDamage(weapon, MB.Physics.blastFalloff(weapon.radius, e.x, e.y, fakeEnemy));
     let dmgS = Math.round(MB.Physics.blastDamage(weapon, MB.Physics.blastFalloff(weapon.radius, e.x, e.y, self)) * 0.5);
@@ -27,7 +27,8 @@
     // Prefer killing blows and conserving scarce ammo.
     const kill = dmgE >= enemy.hp ? 25 : 0;
     const scarcity = p.ammo[wi] <= 1 ? 2 : 0;
-    return { score: dmgE + kill - dmgS * 1.8 - lethalSelf - scarcity, sim, dmgE };
+    const near = dmgE > 0 ? 0 : -Math.min(8, Math.hypot(e.x - (enemy.x + enemy.w / 2), e.y - (enemy.y + enemy.h / 2)) / 60);
+    return { score: dmgE + kill - dmgS * 1.8 - lethalSelf - scarcity + near, sim, dmgE };
   }
 
   function bestShot(p, enemy) {
@@ -90,11 +91,19 @@
       // Avoid walking off into water / long drops.
       const ahead = MB.Physics.surfaceBelow(p.x + p.w / 2 + dir * 34, p.y + p.h - 2, MB.World.solids);
       const unsafe = ahead === null || ahead - (p.y + p.h) > 180;
-      if (unsafe && p.onGround) { plan.state = 'think'; plan.t = L.think * 0.6; return out; }
+      if (!p.onGround) { out[dir < 0 ? 'left' : 'right'] = true; out.jumpHeld = p.vy < 0; return out; } // keep momentum mid-jump
+      if (unsafe && p.onGround) {
+        // Is there solid ground within jumping distance on the far side of the gap?
+        const feet = p.y + p.h, far = [70, 95, 120, 140].map(d => MB.Physics.surfaceBelow(p.x + p.w / 2 + dir * d, feet - 60, MB.World.solids));
+        const landing = far.some(y => y !== null && Math.abs(y - feet) < 70);
+        if (landing && Math.abs(p.vx) > 2.4) { out[dir < 0 ? 'left' : 'right'] = true; out.jumpPressed = true; out.jumpHeld = true; return out; }
+        if (landing) { out[dir < 0 ? 'left' : 'right'] = true; return out; } // build run-up speed
+        plan.state = 'think'; plan.t = L.think * 0.6; return out;
+      }
       if (dir < 0) out.left = true; else out.right = true;
       // Jump over obstacles or when stuck.
       plan.jumpT -= MB.STEP_MS;
-      if (p.onGround && Math.abs(p.vx) < 0.4 && plan.t > 200 && plan.jumpT <= 0) { out.jumpPressed = true; plan.jumpT = 400; }
+      if (p.onGround && Math.abs(p.vx) < 0.4 && plan.t > 200 && plan.jumpT <= 0) { out.jumpPressed = true; out.jumpHeld = true; plan.jumpT = 400; }
       if (!p.onGround && p.vy < 0) out.jumpHeld = true;
       if (plan.t > plan.moveT || Math.abs(enemy.x - p.x) < 90) { plan.state = 'think'; plan.t = L.think * 0.4; }
       return out;
@@ -109,7 +118,7 @@
       if (p.facing !== s.facing) { if (s.facing < 0) out.left = true; else out.right = true; return out; }
       const d = s.aim - p.aim;
       if (Math.abs(d) > 0.8) { if (d > 0) out.aimUp = true; else out.aimDown = true; }
-      else if (plan.t > 250) plan.state = 'fire';
+      else if (plan.t > 250 && p.onGround && Math.abs(p.vx) < 0.05 && Math.abs(p.kvx) < 0.05) plan.state = 'fire';
       return out;
     }
     return out;

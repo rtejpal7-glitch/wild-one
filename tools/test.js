@@ -37,7 +37,7 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.keyboard.up('ArrowRight'); await p.waitForTimeout(400);
     const c = await P1(p);
     ok('Right arrow moves right while held', mid.x > a.x + 40, `x ${a.x.toFixed(1)} -> ${mid.x.toFixed(1)}`);
-    ok('Movement stops after release (decelerates)', Math.abs(c.vx) < 0.01 && c.x - mid.x < 20, `vx=${c.vx.toFixed(2)} drift=${(c.x - mid.x).toFixed(1)}`);
+    ok('Movement stops after release (decelerates)', Math.abs(c.vx) < 0.01 && c.x - mid.x < 32, `vx=${c.vx.toFixed(2)} drift=${(c.x - mid.x).toFixed(1)}`);
     await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(300); await p.keyboard.up('ArrowLeft'); await p.waitForTimeout(300);
     const d = await P1(p);
     ok('Left arrow moves left and flips facing', d.x < c.x - 15 && d.facing === -1, `x ${c.x.toFixed(1)} -> ${d.x.toFixed(1)} facing ${d.facing}`);

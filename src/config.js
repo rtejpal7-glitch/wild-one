@@ -43,7 +43,7 @@ window.MB = window.MB || {};
     },
     // Roster cut from the reference sheet (tools/build_ref_characters.py); coordinates in crop pixels.
     tuck: {
-      id: 'tuck', name: 'TUCK', fullName: 'Tuck the Tortoise', species: 'tortoise',
+      id: 'tuck', hitW: 52, name: 'TUCK', fullName: 'Tuck the Tortoise', species: 'tortoise',
       blurb: 'Slow to run, impossible to rattle. Packs a shell-mounted cannon.',
       art: 'assets/characters/tuck/', layers: ['torso', 'head', 'legBack', 'legFront'],
       origW: 439, origH: 450, height: 66,
@@ -54,7 +54,7 @@ window.MB = window.MB || {};
       portraitBg: '#d8f3b0'
     },
     rocco: {
-      id: 'rocco', name: 'ROCCO', fullName: 'Rocco the Rhino', species: 'rhino',
+      id: 'rocco', hitW: 62, name: 'ROCCO', fullName: 'Rocco the Rhino', species: 'rhino',
       blurb: 'Big horn, bigger heart. Harness-mounted and charging.',
       art: 'assets/characters/rocco/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 588, origH: 498, height: 70,
@@ -65,7 +65,7 @@ window.MB = window.MB || {};
       portraitBg: '#e4e0ef'
     },
     ozzie: {
-      id: 'ozzie', name: 'OZZIE', fullName: 'Ozzie the Ostrich', species: 'ostrich',
+      id: 'ozzie', hitW: 38, name: 'OZZIE', fullName: 'Ozzie the Ostrich', species: 'ostrich',
       blurb: 'All legs and nerves. Lightning reflexes, feathery flair.',
       art: 'assets/characters/ozzie/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 368, origH: 521, height: 88,
@@ -76,7 +76,7 @@ window.MB = window.MB || {};
       portraitBg: '#fbe3d6'
     },
     kira: {
-      id: 'kira', name: 'KIRA', fullName: 'Kira the Kangaroo', species: 'kangaroo',
+      id: 'kira', hitW: 40, name: 'KIRA', fullName: 'Kira the Kangaroo', species: 'kangaroo',
       blurb: 'Springy, scrappy and always ready to hop into the fight.',
       art: 'assets/characters/kira/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 446, origH: 511, height: 84,

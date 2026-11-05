@@ -50,6 +50,7 @@ assets/source/        original full-body sprites + legacy held art (not loaded a
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
 tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
 tools/test.js         automated Playwright gameplay tests (72 checks)
+tools/soak.js         CPU-vs-CPU soak test: full matches on every map/fighter with per-step invariant checks
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
 
@@ -63,7 +64,7 @@ test/rig.html         rig preview sheet (all characters × weapons × aim angles
 ## Rules worth knowing
 - Every turn lasts the full 15 s. Firing does not end it: you get one shot per turn and can keep moving until the timer runs out. If a shot is still flying when time is up, the next turn starts once it lands and everything settles. (Falling into the sea still ends your turn.)
 - Self-damage is halved. KO'ing both fighters in one resolution is a draw, and the result waits for projectiles still in flight.
-- If both players are out of ammo (and no ammo crate is on the field), the round is a draw. Draws award no point.
+- If both players are out of ammo, the round is a draw (no point). An ammo crate on the field gives them a chance to restock, but after two dry turns each it's a draw anyway.
 - Falling into the sea costs 20 HP, ends your turn and respawns you with brief invulnerability.
 - The starting player alternates each round. HP, ammo, terrain and pickups reset per round; score and setup persist.
 

@@ -121,8 +121,9 @@
     const big = weapon.radius > 40;
     const carved = MB.World.carve(x, y, weapon.radius);
     let hitPlayer = false;
+    const decided = game.phase === 'roundOver' || game.phase === 'matchOver';
     for (const pl of game.players) {
-      if (pl.hp <= 0 || pl.invuln > 0) continue;
+      if (decided || pl.hp <= 0 || pl.invuln > 0) continue;
       let strength = pl === direct ? 1 : MB.Physics.blastFalloff(weapon.radius, x, y, pl);
       if (strength <= 0) continue;
       let dmg = MB.Physics.blastDamage(weapon, strength);

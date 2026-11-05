@@ -24,10 +24,18 @@
     MB.World.invalidate();
   }
   window.addEventListener('resize', resize);
+  // Moving the window to a screen with a different pixel density does not fire 'resize'.
+  (function watchDpr() {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+    const on = () => { resize(); watchDpr(); };
+    if (mq.addEventListener) mq.addEventListener('change', on, { once: true });
+  })();
 
   // ------------------------------------------------------------------ pointer (HUD cards)
   function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
   canvas.addEventListener('pointermove', e => { const p = toLogical(e); const over = MB.HUD.pointer(p.x, p.y, false, MB.Game); canvas.style.cursor = over ? 'pointer' : 'default'; });
+  canvas.addEventListener('pointerleave', () => { MB.HUD.pointer(-99, -99, false, MB.Game); canvas.style.cursor = 'default'; });
   canvas.addEventListener('pointerdown', e => {
     if (MB.Input.getContext() !== 'game') return;
     const p = toLogical(e); MB.HUD.pointer(p.x, p.y, true, MB.Game);
@@ -198,5 +206,5 @@
     // Fonts may arrive after the first paint; rebuild cached text-free layers is unnecessary.
   }
   boot();
-  MB.debug = { cam, canvas };
+  MB.debug = { cam, canvas, drawScene: (dt) => { updateCamera(MB.Game); drawScene(MB.Game, dt || 16.7); } };
 })(window.MB);
