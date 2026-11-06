@@ -101,6 +101,12 @@
     draw() { [523, 494, 523].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.13, delay: i * 0.16 })); },
     splash() { noise(0.6, { freq: 2600, to: 400, vol: 0.3, filter: 'bandpass', q: 0.5 }); tone(200, 0.2, { to: 80, vol: 0.12 }); },
     hurt() { if (!gate('hurt', 120)) return; tone(520, 0.14, { type: 'triangle', to: 300, vol: 0.12 }); },
+    ignite() { if (!gate('ignite', 120)) return; noise(0.6, { freq: 600, to: 2400, vol: 0.28, filter: 'bandpass', q: 0.7 }); noise(0.4, { freq: 300, vol: 0.18, delay: 0.1 }); },
+    hive() { tone(240, 0.12, { type: 'triangle', to: 120, vol: 0.14 }); noise(0.15, { freq: 1400, vol: 0.12 }); },
+    buzz() { if (!gate('buzz', 280)) return; tone(190 + Math.random() * 40, 0.3, { type: 'sawtooth', vol: 0.035 }); tone(260 + Math.random() * 30, 0.3, { type: 'sawtooth', vol: 0.025 }); },
+    sting() { if (!gate('sting', 90)) return; tone(1200, 0.06, { type: 'square', to: 600, vol: 0.08 }); },
+    boing(strength = 1) { if (!gate('boing', 60)) return; tone(220 + Math.random() * 120, 0.22, { type: 'sine', to: 720 + Math.random() * 300, vol: 0.18 * Math.max(0.5, strength) }); },
+    frost() { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.08, delay: i * 0.04 })); noise(0.5, { freq: 6000, to: 2500, vol: 0.2, filter: 'highpass' }); },
     ko() { tone(440, 0.6, { type: 'triangle', to: 110, vol: 0.18 }); }
   };
 

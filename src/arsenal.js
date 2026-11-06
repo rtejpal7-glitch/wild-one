@@ -64,7 +64,7 @@
     if (!panel) return;
     const p = owner || MB.Game.active();
     if (!p) return;
-    label.textContent = MB.CHARACTERS[p.charId].name + ' · ←/→ browse · Enter or click to equip · 1-3 quick pick · Esc/Tab close';
+    label.textContent = MB.CHARACTERS[p.charId].name + ' · ←/→ browse · Enter or click to equip · 1-7 quick pick · Esc/Tab close';
     grid.querySelectorAll('.weapon-card').forEach(card => {
       const i = +card.dataset.index;
       card.classList.toggle('selected', p.weaponIndex === i);
@@ -83,9 +83,7 @@
     if (code === 'ArrowLeft' || code === 'ArrowUp') { focus = (focus - 1 + n) % n; MB.Audio.play('uiMove'); refresh(); return true; }
     if (code === 'ArrowRight' || code === 'ArrowDown') { focus = (focus + 1) % n; MB.Audio.play('uiMove'); refresh(); return true; }
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { equip(focus); return true; }
-    if (actions.includes('weapon1')) { equip(0); return true; }
-    if (actions.includes('weapon2')) { equip(1); return true; }
-    if (actions.includes('weapon3')) { equip(2); return true; }
+    for (const a of actions) if (/^weapon\d$/.test(a)) { const i = +a.slice(6) - 1; if (i < n) equip(i); return true; }
     if (code === 'Escape' || code === 'Tab' || code === 'KeyE') { MB.Audio.play('uiBack'); close(); return true; }
     return true; // swallow everything else so nothing leaks into gameplay
   });

@@ -107,7 +107,7 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     ok('Key 3 selects minigun; recent list is distinct & ordered', s.wi === 2 && JSON.stringify(s.recent) === '[2,1,0]', JSON.stringify(s.recent));
     await p.keyboard.press('KeyQ'); await p.waitForTimeout(100);
     s = await P1(p);
-    ok('Q cycles to next weapon', s.wi === 0 && JSON.stringify(s.recent) === '[0,2,1]', `wi=${s.wi} recent=${JSON.stringify(s.recent)}`);
+    ok('Q cycles to next weapon', s.wi === 3 && JSON.stringify(s.recent) === '[3,2,1]', `wi=${s.wi} recent=${JSON.stringify(s.recent)}`);
     // Deck layout must match game state
     const lay = await st(p, () => { const q = MB.Game.players[0]; const L = MB.HUD.deckLayout(q); return { center: L[L.length - 1].index, all: L.map(c => c.index), wi: q.weaponIndex }; });
     ok('Foreground card == equipped weapon; no duplicate cards', lay.center === lay.wi && new Set(lay.all).size === 3, JSON.stringify(lay));
@@ -202,7 +202,7 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.keyboard.press('KeyN');
     await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
     s = await st(p, () => ({ round: MB.Game.round, score: MB.Game.score, hp: MB.Game.players.map(q => q.hp), ammo: MB.Game.players.map(q => q.ammo.join(',')), active: MB.Game.activeId, ctx: MB.Input.getContext(), plats: MB.World.solids.length }));
-    ok('N starts the next round: round+1, score kept, HP/ammo/terrain reset', s.round === 2 && s.score[1] === 1 && s.hp.join() === '100,100' && s.ammo[0] === '5,3,2' && s.ctx === 'game', JSON.stringify(s));
+    ok('N starts the next round: round+1, score kept, HP/ammo/terrain reset', s.round === 2 && s.score[1] === 1 && s.hp.join() === '100,100' && s.ammo[0] === '4,2,2,1,1,1,1' && s.ctx === 'game', JSON.stringify(s));
     ok('Starting player alternates each round', s.active === 2, 'active=' + s.active);
     // Double KO: both nearly dead, CPU-less: P2 fires a grenade at its own feet next to P1 -> draw
     await st(p, () => { const G = MB.Game; const a = G.players[0], d = G.players[1]; a.hp = 3; d.hp = 3; a.x = d.x - 50; d.weaponIndex = 1; d.aim = -10; d.facing = -1; });
@@ -308,6 +308,67 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
       ok(`Match plays with ${pair.join(' vs ')}`, (await st(p, () => MB.Game.players[0].stats.shots)) === 1);
     }
     ok('No page errors (roster)', errs.length === 0, errs.join(' | '));
+    await p.close();
+  });
+
+  await run('new-weapons', async () => {
+    const { p, errs } = await newGame(b);
+    const setTurn = async (fn, arg) => { await st(p, fn, arg); await p.waitForTimeout(80); };
+    // --- Napalm: fire patch on the ground, standing in it burns, burning ticks at turn start
+    await setTurn(() => { const G = MB.Game; const a = G.players[0], d = G.players[1]; a.x = 150; d.x = 300; a.weaponIndex = 3; a.ammo[3] = 2; a.aim = 25; a.facing = 1; G.turnTime = 15000; });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => MB.Hazards.fires.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const fire = await st(p, () => MB.Hazards.fires.map(f => ({ x: f.x | 0, w: f.w | 0, y: f.y, turns: f.turns })));
+    ok('Napalm leaves a burning patch on the ground (3 turns)', fire.length === 1 && fire[0].turns === 3, JSON.stringify(fire));
+    await st(p, () => { const f = MB.Hazards.fires[0], d = MB.Game.players[1]; d.x = f.x + f.w / 2 - d.w / 2; d.y = f.y - d.h; d.vx = d.kvx = 0; });
+    await p.waitForTimeout(700);
+    const burnt = await st(p, () => ({ hp: MB.Game.players[1].hp, burn: MB.Game.players[1].status.burn }));
+    ok('Standing in fire hurts and sets the fighter burning', burnt.hp < 100 && burnt.burn > 0, JSON.stringify(burnt));
+    await st(p, () => { const d = MB.Game.players[1]; d.x = 800; d.y = 380; });
+    await p.waitForTimeout(300);
+    const hpBefore = await st(p, () => MB.Game.players[1].hp);
+    await st(p, () => { MB.Game.turnTime = 50; });
+    await p.waitForFunction(() => MB.Game.activeId === 2 && MB.Game.phase === 'turn', null, { timeout: 6000 });
+    const after = await st(p, () => ({ hp: MB.Game.players[1].hp, burn: MB.Game.players[1].status.burn, fires: MB.Hazards.fires.map(f => f.turns) }));
+    ok('Burning deals damage at the start of the victim\'s turn', after.hp === hpBefore - 6, `hp ${hpBefore} -> ${after.hp}`);
+    ok('Fire patch counts down each turn', after.fires[0] === 2, JSON.stringify(after.fires));
+    // --- Beehive: swarm chases the nearest fighter, including the thrower
+    await setTurn(() => { const G = MB.Game; MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; }); const a = G.players[1], o = G.players[0]; a.x = 500; o.x = 100; a.weaponIndex = 4; a.ammo[4] = 2; a.aim = 60; a.facing = 1; G.turnTime = 15000; });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => MB.Hazards.swarms.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const sw0 = await st(p, () => MB.Hazards.swarms.length);
+    await p.waitForTimeout(3500);
+    const bees = await st(p, () => ({ swarms: MB.Hazards.swarms.length, thrower: MB.Game.players[1].hp, other: MB.Game.players[0].hp, target: MB.Hazards.swarms[0] && MB.Hazards.swarms[0].target && MB.Hazards.swarms[0].target.id }));
+    ok('Beehive releases a swarm', sw0 === 1);
+    ok('Swarm chases the NEAREST fighter (here: the thrower) and stings', bees.target === 2 && bees.thrower < 100 && bees.other === 100, JSON.stringify(bees));
+    await p.waitForTimeout(6500);
+    ok('Swarm disperses after ~9 seconds', (await st(p, () => MB.Hazards.swarms.length)) === 0);
+    // --- Frost bomb: frozen fighter is slow on their next turn
+    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; }); const a = G.players[0], d = G.players[1]; a.x = 150; d.x = 330; d.y = 430; a.weaponIndex = 6; a.ammo[6] = 2; a.aim = 30; a.facing = 1; G.turnTime = 15000; });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => MB.Game.players[1].status.frozen > 0, null, { timeout: 5000 }).catch(() => {});
+    const fz = await st(p, () => MB.Game.players[1].status.frozen);
+    ok('Frost bomb freezes fighters in the blast', fz === 1, 'frozen=' + fz);
+    await st(p, () => { MB.Game.turnTime = 50; });
+    await p.waitForFunction(() => MB.Game.activeId === 2 && MB.Game.phase === 'turn', null, { timeout: 6000 });
+    await p.waitForTimeout(200);
+    const x0 = await st(p, () => MB.Game.players[1].x);
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(500); await p.keyboard.up('ArrowRight');
+    const x1 = await st(p, () => MB.Game.players[1].x);
+    ok('Frozen fighter runs slowly on their next turn', x1 - x0 > 5 && x1 - x0 < 55, `moved ${(x1 - x0).toFixed(1)}px in 0.5s (normal ~95px)`);
+    // --- Crazy ball: guide shows only the first hop; ball bounces unpredictably then explodes
+    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; q.speedMul = 1; q.jumpMul = 1; }); const a = G.players[0]; a.x = 150; a.weaponIndex = 5; a.ammo[5] = 2; a.aim = 40; a.facing = 1; G.turnTime = 15000; });
+    const pred = await st(p, () => { const pr = MB.Combat.preview(MB.Game.active(), MB.Game); return { fb: pr.sim.firstBounce, total: pr.sim.pts.length }; });
+    ok('Crazy-ball guide stops at the first bounce', pred.fb > 0 && pred.fb < pred.total, JSON.stringify(pred));
+    await st(p, () => { window.__explosions = []; });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => window.__explosions.length > 0, null, { timeout: 8000 }).catch(() => {});
+    const ex = await st(p, () => window.__explosions[0]);
+    ok('Crazy ball eventually explodes', !!ex && ex.weapon === 'crazyball', JSON.stringify(ex));
+    // Two balls fired identically take different paths
+    const paths = await st(p, () => { const a = MB.Game.players[0]; const w = MB.WEAPONS[5]; return [1, 2].map(seed => { const sp = MB.Combat.spawnFor(a, w, 40, 1, 0, seed * 99991); const r = MB.Physics.simulate(sp, MB.World.solids, [], 400); return [Math.round(r.end.x), Math.round(r.end.y)]; }); });
+    ok('Identical crazy-ball throws diverge after bouncing', paths[0][0] !== paths[1][0] || paths[0][1] !== paths[1][1], JSON.stringify(paths));
+    ok('No page errors (new weapons)', errs.length === 0, errs.join(' | '));
     await p.close();
   });
 

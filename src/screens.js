@@ -7,7 +7,7 @@
 
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function portrait(id, cls = '') { const c = MB.CHARACTERS[id]; return '<span class="portrait ' + cls + '" style="--pbg:' + c.portraitBg + '"><img src="' + c.art + 'portrait.png" alt="' + esc(c.name) + '"></span>'; }
-  function weaponIcons(ammo) { return '<span class="loadout-icons">' + MB.WEAPONS.map((w, i) => '<span class="li"><img src="' + w.icon + '" alt="' + esc(w.short) + '"><b>' + ammo[i] + '</b></span>').join('') + '</span>'; }
+  function weaponIcons(ammo) { return '<span class="loadout-icons">' + MB.WEAPONS.map((w, i) => '<span class="li' + (ammo[i] ? '' : ' none') + '"><img src="' + w.icon + '" alt="' + esc(w.short) + '"><b>' + ammo[i] + '</b></span>').join('') + '</span>'; }
 
   function defaultSetup(mode) {
     return { mode, p1: { charId: 'milo', loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'meadow', bestOf: S().bestOf, cpuLevel: S().cpuLevel };
@@ -180,9 +180,9 @@
       render: () => '<div class="panel wide help"><h2>HOW TO PLAY</h2><div class="help-grid">' +
         '<div class="card"><h3>Move</h3><p><kbd>←</kbd><kbd>→</kbd> run · <kbd>↑</kbd> jump (hold for higher) · <kbd>↓</kbd> drop through a floating island</p></div>' +
         '<div class="card"><h3>Aim &amp; fire</h3><p><kbd>A</kbd>/<kbd>W</kbd> aim up · <kbd>D</kbd>/<kbd>S</kbd> aim down · <kbd>Space</kbd> fire</p><p>Facing follows your last move direction.</p></div>' +
-        '<div class="card"><h3>Weapons</h3><p><kbd>Q</kbd> next weapon · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick directly · <kbd>Tab</kbd>/<kbd>E</kbd> full arsenal · click a card to equip</p></div>' +
+        '<div class="card"><h3>Weapons</h3><p><kbd>Q</kbd> next weapon · <kbd>1</kbd>–<kbd>7</kbd> pick directly · <kbd>Tab</kbd>/<kbd>E</kbd> full arsenal · click a card to equip</p></div>' +
         '<div class="card"><h3>Turns</h3><p>Each turn lasts 15 s. Firing ends your turn; the next turn starts once the shot and its blast settle. Falling into the sea costs ' + MB.FALL_PENALTY + ' HP and ends your turn.</p></div>' +
-        '<div class="card"><h3>Arsenal</h3><p><b>Rocket</b> explodes on contact. <b>Grenade</b> bounces and blows after a short fuse or on a direct hit. <b>Minigun</b> fires an 8-round burst on a flat line. Blasts hurt you too (half damage).</p></div>' +
+        '<div class="card"><h3>Arsenal</h3><p><b>Rocket</b> explodes on contact · <b>Grenade</b> bounces, then blows · <b>Minigun</b> 8-round burst · <b>Napalm</b> leaves fire for 3 turns and sets fighters burning · <b>Beehive</b> swarm chases the nearest fighter (even you!) · <b>Crazy Ball</b> ricochets randomly, then explodes · <b>Frost Bomb</b> freezes: slow next turn. Your own blasts hurt you too.</p></div>' +
         '<div class="card"><h3>Rounds</h3><p>KO your rival to win a round. If both fighters run out of ammo, or KO each other at once, the round is a draw (no point). Pickups: ❤ health, ▣ ammo, ◆ shield.</p></div>' +
         '<div class="card"><h3>Other keys</h3><p><kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>N</kbd>/<kbd>Enter</kbd> next round · <kbd>⌫</kbd> restart (paused / match over) · <kbd>M</kbd> mute · <kbd>H</kbd> or <kbd>Ctrl</kbd>+<kbd>I</kbd> this help</p></div>' +
         '</div><div class="row-btns"><button data-nav data-act="back" class="btn btn-primary">◀ BACK</button></div></div>',

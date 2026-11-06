@@ -43,6 +43,15 @@
     shake(weapon.shake * (opts.hitPlayer ? 1.25 : 1));
   }
 
+  function frostBlast(x, y, radius) {
+    add({ kind: 'flash', x, y, life: 8, size: radius, color: '#e8fbff' });
+    add({ kind: 'ring', x, y, life: 18, size: radius, color: '#bff1ff' });
+    burst(x, y, { count: 26, colors: ['#ffffff', '#bff1ff', '#7fd6ff'], speed: 6, speedMin: 2, life: 30, size: 3, gravity: 0.06, drag: 0.92 });
+    burst(x, y, { kind: 'debris', count: 12, colors: ['#e8fbff', '#bfe9ff', '#9fd8f5'], speed: 5, life: 60, size: 4, gravity: 0.25 });
+    burst(x, y, { kind: 'smoke', count: 10, colors: ['#e8f6ff', '#cfe9ff'], speed: 1.5, life: 60, size: 9, sizeMin: 5, gravity: -0.02, grow: 0.2 });
+    shake(0.3);
+  }
+
   function debris(x, y, palette, count) {
     const n = Math.round(count * fxScale());
     for (let i = 0; i < n; i++) {
@@ -223,7 +232,7 @@
   }
 
   MB.FX = {
-    burst, explosion, debris, muzzle, backblast, rocketTrail, grenadeTrail, casing, impactPuff, dust, splash, pickupBurst, confetti, stars,
+    burst, explosion, frostBlast, debris, muzzle, backblast, rocketTrail, grenadeTrail, casing, impactPuff, dust, splash, pickupBurst, confetti, stars,
     damageNumber, floatText, shake, addHitstop, update, draw, drawTexts, shakeOffset, drawStar,
     consumeHitstop() { if (hitstop > 0) { hitstop--; return true; } return false; },
     clear() { parts = []; texts = []; trauma = 0; hitstop = 0; },

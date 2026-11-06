@@ -9,14 +9,16 @@
   function weaponOf(p) { return MB.WEAPONS[p.weaponIndex]; }
 
   // Spawn state for a projectile fired by p right now (deterministic, no animation input).
-  function spawnFor(p, weapon, aimDeg, facing, spreadDeg = 0) {
+  function spawnFor(p, weapon, aimDeg, facing, spreadDeg = 0, seed) {
     const m = MB.Rig.muzzleWorld(p, weapon, aimDeg, facing);
     const rad = (aimDeg + spreadDeg) * Math.PI / 180;
     return {
       x: m.x, y: m.y, vx: Math.cos(rad) * weapon.speed * facing, vy: -Math.sin(rad) * weapon.speed,
       gravity: weapon.gravity, r: weapon.projectileR, kind: weapon.type,
-      fuse: weapon.type === 'grenade' ? Math.round(weapon.fuse / MB.STEP_MS) : 0,
-      bounce: weapon.bounce || 0, friction: weapon.friction || 0, owner: p.id, weaponIndex: MB.WEAPONS.indexOf(weapon), age: 0
+      fuse: weapon.fuse ? Math.round(weapon.fuse / MB.STEP_MS) : 0,
+      bounce: weapon.bounce || 0, friction: weapon.friction || 0, chaos: weapon.chaos || 0,
+      rs: (seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed),
+      owner: p.id, weaponIndex: MB.WEAPONS.indexOf(weapon), age: 0
     };
   }
 
@@ -108,18 +110,43 @@
       const b = projectiles[i];
       const ev = MB.Physics.stepProjectile(b, solids, targetsFor(b.owner, players));
       if (b.kind === 'rocket') MB.FX.rocketTrail(b.x, b.y, b.vx, b.vy);
-      else if (b.kind === 'grenade') { MB.FX.grenadeTrail(b.x, b.y); b.spin += b.vx * 0.12; }
+      else if (b.kind !== 'burst') { MB.FX.grenadeTrail(b.x, b.y); b.spin += b.vx * 0.12; }
+      if (b.kind === 'napalm' && Math.random() < 0.7) MB.FX.burst(b.x, b.y - 4, { kind: 'fire', count: 1, colors: ['#ffcf3f', '#ff8a1f'], speed: 0.4, life: 14, size: 4, gravity: -0.05 });
+      if (b.kind === 'frost' && Math.random() < 0.5) MB.FX.burst(b.x, b.y, { count: 1, colors: ['#e8fbff', '#9fe8ff'], speed: 0.6, life: 18, size: 2, gravity: 0.02 });
+      if (b.kind === 'crazy') { b.squash = Math.max(0, (b.squash || 0) - 0.12); if (Math.random() < 0.5) MB.FX.burst(b.x, b.y, { count: 1, colors: ['#ff4fa3', '#ffd23f', '#3ddc97', '#39b6ff'], speed: 0.5, life: 16, size: 2.2, gravity: 0 }); }
       if (!ev) continue;
-      if (ev.type === 'bounce') { MB.Audio.play('bounce', ev.strength); MB.FX.dust(ev.x, ev.y + b.r, 0.5); continue; }
+      if (ev.type === 'bounce') {
+        if (b.kind === 'crazy') { MB.Audio.play('boing', ev.strength); b.squash = 1; MB.FX.burst(ev.x, ev.y, { kind: 'star', count: 2, colors: ['#ffe36e', '#ff9ad5'], speed: 2, life: 18, size: 3, gravity: 0 }); }
+        else MB.Audio.play('bounce', ev.strength);
+        MB.FX.dust(ev.x, ev.y + b.r, 0.5); continue;
+      }
       projectiles.splice(i, 1);
       if (ev.type === 'out') continue;
-      explode(ev.x, ev.y, MB.WEAPONS[b.weaponIndex], b.owner, ev.type === 'hit' ? ev.target : null, b.shot, game);
+      resolve(b, ev, game);
+    }
+  }
+
+  // What happens when a projectile ends (impact, direct hit or fuse).
+  function resolve(b, ev, game) {
+    const weapon = MB.WEAPONS[b.weaponIndex];
+    const direct = ev.type === 'hit' ? ev.target : null;
+    if (weapon.type === 'hive') {
+      MB.Hazards.addSwarm(ev.x, ev.y, weapon, b.owner);
+      if (b.shot && direct && direct.id !== b.owner) { b.shot.hit = true; game.playerById(b.owner).stats.hits++; }
+      game.onExplosion(ev.x, ev.y, weapon);
+      return;
+    }
+    explode(ev.x, ev.y, weapon, b.owner, direct, b.shot, game);
+    if (weapon.type === 'napalm') {
+      MB.Hazards.addFire(ev.x, ev.y, weapon, b.owner, game);
+      for (const pl of game.players) if (pl.hp > 0 && MB.Physics.blastFalloff(weapon.radius * 1.8, ev.x, ev.y, pl) > 0) MB.Hazards.ignite(pl, weapon, b.owner, game);
+      MB.Audio.play('ignite');
     }
   }
 
   function explode(x, y, weapon, ownerId, direct, shot, game) {
     const big = weapon.radius > 40;
-    const carved = MB.World.carve(x, y, weapon.radius);
+    const carved = weapon.type === 'frost' || weapon.type === 'napalm' ? false : MB.World.carve(x, y, weapon.radius);
     let hitPlayer = false;
     const decided = game.phase === 'roundOver' || game.phase === 'matchOver';
     for (const pl of game.players) {
@@ -134,6 +161,7 @@
       }
       const before = pl.hp;
       applyDamage(pl, dmg, game);
+      if (weapon.freezeTurns) MB.Hazards.freeze(pl, weapon);
       hitPlayer = hitPlayer || pl.id !== ownerId;
       if (pl.id !== ownerId && shot && !shot.hit) { shot.hit = true; game.playerById(ownerId).stats.hits++; }
       if (pl.id !== ownerId) game.playerById(ownerId).stats.damage += before - pl.hp; // effective damage only
@@ -147,19 +175,20 @@
       if (cy < y && big) pl.vy -= 1;
     }
     if (direct) MB.FX.impactPuff(x, y);
-    MB.FX.explosion(x, y, weapon.radius, weapon, { debris: carved || y > MB.World.map.groundY - 12 ? MB.World.theme.debris : null, hitPlayer });
-    MB.Audio.play(big ? 'explosion' : 'smallPop', big ? weapon.radius / 70 : 0.4);
+    if (weapon.type === 'frost') MB.FX.frostBlast(x, y, weapon.radius);
+    else MB.FX.explosion(x, y, weapon.radius, weapon, { debris: carved || y > MB.World.map.groundY - 12 ? MB.World.theme.debris : null, hitPlayer });
+    MB.Audio.play(weapon.type === 'frost' ? 'frost' : big ? 'explosion' : 'smallPop', big ? weapon.radius / 70 : 0.4);
     if (hitPlayer && big) { MB.FX.addHitstop(4); MB.Audio.play('hit'); }
     game.onExplosion(x, y, weapon);
   }
 
-  function applyDamage(pl, dmg, game) {
+  function applyDamage(pl, dmg, game, opts) {
     if (dmg <= 0) return;
     pl.hp = Math.max(0, pl.hp - dmg);
     pl.flash = 1;
     pl.lastHitAt = performance.now();
     MB.Rig.onHurt(pl);
-    MB.FX.damageNumber(pl.x + pl.w / 2, pl.y - 6, dmg);
+    MB.FX.damageNumber(pl.x + pl.w / 2, pl.y - 6, dmg, opts && opts.color ? { color: opts.color, size: 15 } : undefined);
     MB.Audio.play('hurt');
     if (pl.hp <= 0) game.onKnockout(pl);
   }
@@ -173,9 +202,9 @@
   }
 
   MB.Combat = {
-    fire, canFire, step, preview, spawnFor, applyDamage, explode,
+    fire, canFire, step, preview, resolve, spawnFor, applyDamage, explode,
     idle() { return projectiles.length === 0 && bursts.length === 0; },
-    reset() { projectiles = []; bursts = []; },
+    reset() { projectiles = []; bursts = []; MB.Hazards.reset(); },
     get projectiles() { return projectiles; }
   };
 })(window.MB);

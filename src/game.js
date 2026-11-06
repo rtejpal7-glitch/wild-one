@@ -23,7 +23,8 @@
       x: sp.x + (MB.PLAYER_W - hitW(charId)) / 2, y: sp.y, w: hitW(charId), h: MB.PLAYER_H, vx: 0, vy: 0, kvx: 0,
       facing: slot === 1 ? 1 : -1, onGround: true, standingOn: null, coyote: 0, jumpBuf: 0, dropFrom: null, dropTimer: 0,
       aim: 25, hp: 100, shieldHits: 0, ammo: ld.ammo.slice(), weaponIndex: start,
-      recent: [start, ...[0, 1, 2].filter(i => i !== start)],
+      recent: [start, ...MB.WEAPONS.map((w, i) => i).filter(i => i !== start)].slice(0, 3),
+      status: { burn: 0, frozen: 0 }, speedMul: 1, jumpMul: 1,
       notice: '', noticeTimer: 0, flash: 0, invuln: 0, cooldown: 0, firedThisTurn: false, victory: false, ko: false,
       stats: { shots: 0, hits: 0, damage: 0 }, prevDown: false, aimHold: 0, anim: null, deckAnim: null
     };
@@ -78,10 +79,12 @@
     G.turnLimit = MB.TURN_DURATION;
     G.turnTime = G.turnLimit;
     G.phase = 'turn'; G.phaseTime = 0;
-    for (const pl of G.players) { pl.firedThisTurn = false; }
+    for (const pl of G.players) { pl.firedThisTurn = false; pl.cooldown = 0; }
     G.banner = turnBanner(p, reason === 'timeout');
     MB.Input.clear();
     MB.Audio.play('turn');
+    MB.Hazards.onTurnStart(p, G);
+    if (G.phase !== 'turn') return; // burning KO'd the fighter
     if (totalAmmo(p) === 0) { p.notice = 'NO AMMO — GRAB A CRATE!'; p.noticeTimer = 2000; }
     if (p.isCPU && MB.AI) MB.AI.beginTurn(p, G);
   }
@@ -157,7 +160,12 @@
   function collect(p, it) {
     let label = '';
     if (it.type === 'health') { const b = p.hp; p.hp = Math.min(100, p.hp + 25); label = p.hp > b ? '+' + (p.hp - b) + ' HP' : 'HP FULL'; }
-    else if (it.type === 'ammo') { for (let i = 0; i < 3; i++) p.ammo[i] = Math.min(MB.AMMO_CAPS[i], p.ammo[i] + MB.AMMO_CRATE[i]); label = 'AMMO +'; }
+    else if (it.type === 'ammo') {
+      for (let i = 0; i < MB.WEAPONS.length; i++) p.ammo[i] = Math.min(MB.AMMO_CAPS[i], p.ammo[i] + MB.AMMO_CRATE[i]);
+      const sp = 3 + Math.floor(Math.random() * (MB.WEAPONS.length - 3)); // plus one random special
+      p.ammo[sp] = Math.min(MB.AMMO_CAPS[sp], p.ammo[sp] + 1);
+      label = 'AMMO + ' + MB.WEAPONS[sp].short.toUpperCase();
+    }
     else { p.shieldHits = Math.min(4, p.shieldHits + 2); label = 'SHIELD x' + p.shieldHits; }
     MB.FX.pickupBurst(it.x + it.w / 2, it.y + it.h / 2, MB.PICKUP_TYPES[it.type].color);
     MB.FX.floatText(p.x + p.w / 2, p.y - 16, label, MB.PICKUP_TYPES[it.type].color, 16);
@@ -292,15 +300,14 @@
       for (const e of edges) {
         if (e === 'fire') MB.Combat.fire(act, G);
         else if (e === 'nextWeapon') cycleWeapon(act);
-        else if (e === 'weapon1') selectWeapon(act, 0);
-        else if (e === 'weapon2') selectWeapon(act, 1);
-        else if (e === 'weapon3') selectWeapon(act, 2);
+        else if (/^weapon\d$/.test(e)) selectWeapon(act, +e.slice(6) - 1);
         if (G.phase !== 'turn') break;
       }
     }
     if (G.phase === 'turn' && act.isCPU && MB.AI) MB.AI.actions(act, G);
 
     MB.Combat.step(G);
+    MB.Hazards.step(G);
     updatePickups();
 
     // Phase transitions

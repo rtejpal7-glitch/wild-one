@@ -11,24 +11,41 @@
 
   function level() { return LEVELS[(MB.Game.setup && MB.Game.setup.cpuLevel) || 'normal'] || LEVELS.normal; }
 
-  function estimate(p, enemy, wi, aim, facing) {
-    const weapon = MB.WEAPONS[wi];
-    const save = p.facing; p.facing = facing;
-    const spawn = MB.Combat.spawnFor(p, weapon, aim, facing, 0);
-    p.facing = save;
+  function centre(q) { return [q.x + q.w / 2, q.y + q.h / 2]; }
+  function estimateOne(p, enemy, weapon, aim, facing, seed) {
+    const spawn = MB.Combat.spawnFor(p, weapon, aim, facing, 0, seed);
     const sim = MB.Physics.simulate(spawn, MB.World.solids, [enemy], 520);
     const e = sim.end;
-    if (e.type === 'out' || e.type === 'timeout') return { score: -10, sim };
-    const fakeEnemy = enemy, self = p;
-    let dmgE = e.type === 'hit' ? weapon.damage : MB.Physics.blastDamage(weapon, MB.Physics.blastFalloff(weapon.radius, e.x, e.y, fakeEnemy));
-    let dmgS = Math.round(MB.Physics.blastDamage(weapon, MB.Physics.blastFalloff(weapon.radius, e.x, e.y, self)) * 0.5);
+    if (e.type === 'out' || e.type === 'timeout') return { score: -10, sim, dmgE: 0 };
+    const fall = (q) => MB.Physics.blastFalloff(weapon.radius, e.x, e.y, q);
+    let dmgE = e.type === 'hit' ? weapon.damage : MB.Physics.blastDamage(weapon, fall(enemy));
+    let dmgS = Math.round(MB.Physics.blastDamage(weapon, fall(p)) * 0.5);
+    const [ex, ey] = centre(enemy), [sx, sy] = centre(p);
+    const dE = Math.hypot(ex - e.x, ey - e.y), dS = Math.hypot(sx - e.x, sy - e.y);
     if (weapon.type === 'burst') { dmgE *= weapon.burst * 0.7; dmgS *= weapon.burst * 0.7; }
+    if (weapon.type === 'hive') {
+      // The swarm goes for whoever is nearest when it is released.
+      dmgE = dE < dS ? Math.max(0, 16 - dE / 25) : 0; dmgS = dS <= dE ? 14 : 0;
+    }
+    if (weapon.type === 'napalm') {
+      const onPatch = (q) => Math.abs(q.x + q.w / 2 - e.x) < weapon.patchW / 2 + 20 && Math.abs(q.y + q.h - e.y) < 40;
+      if (onPatch(enemy) || e.type === 'hit') dmgE += weapon.burnDamage * weapon.burnTurns + 6;
+      if (onPatch(p)) dmgS += weapon.burnDamage * weapon.burnTurns + 6;
+    }
+    if (weapon.type === 'frost' && dmgE > 0) dmgE += 7; // being slowed is worth something
     const lethalSelf = dmgS >= p.hp ? 200 : 0;
-    // Prefer killing blows and conserving scarce ammo.
     const kill = dmgE >= enemy.hp ? 25 : 0;
+    const near = dmgE > 0 ? 0 : -Math.min(8, dE / 60);
+    return { score: dmgE + kill - dmgS * 1.8 - lethalSelf + near, sim, dmgE };
+  }
+  function estimate(p, enemy, wi, aim, facing) {
+    const weapon = MB.WEAPONS[wi];
     const scarcity = p.ammo[wi] <= 1 ? 2 : 0;
-    const near = dmgE > 0 ? 0 : -Math.min(8, Math.hypot(e.x - (enemy.x + enemy.w / 2), e.y - (enemy.y + enemy.h / 2)) / 60);
-    return { score: dmgE + kill - dmgS * 1.8 - lethalSelf - scarcity + near, sim, dmgE };
+    if (weapon.type !== 'crazy') { const r = estimateOne(p, enemy, weapon, aim, facing); r.score -= scarcity; return r; }
+    // Crazy ball: average a few possible bounce sequences (it is a gamble).
+    let tot = 0, dm = 0, last = null;
+    for (const seed of [11, 222, 3333, 44444]) { last = estimateOne(p, enemy, weapon, aim, facing, seed); tot += last.score; dm += last.dmgE; }
+    return { score: tot / 4 - scarcity - 3, sim: last.sim, dmgE: dm / 4 };
   }
 
   function bestShot(p, enemy) {
@@ -36,7 +53,7 @@
     for (let wi = 0; wi < MB.WEAPONS.length; wi++) {
       if (p.ammo[wi] <= 0) continue;
       for (const facing of [1, -1]) {
-        for (let aim = -10; aim <= 85; aim += 2.5) {
+        for (let aim = -10; aim <= 85; aim += (MB.WEAPONS[wi].type === 'crazy' ? 7.5 : 2.5)) {
           const r = estimate(p, enemy, wi, aim, facing);
           if (!best || r.score > best.score) best = { score: r.score, wi, aim, facing, dmg: r.dmgE };
         }

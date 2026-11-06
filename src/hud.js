@@ -70,9 +70,14 @@
     ctx.restore();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 22px ' + FONT; ctx.textAlign = alignRight ? 'left' : 'right';
     ctx.fillText(Math.max(0, Math.ceil(p.hp)) + ' HP', alignRight ? bx : bx + bw, y + 48);
-    if (p.shieldHits > 0) {
-      ctx.fillStyle = '#7de3ff'; ctx.font = '900 10px ' + FONT; ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillText('◆ SHIELD ×' + p.shieldHits, alignRight ? bx + bw : bx, y + 48);
+    const tags = [];
+    if (p.shieldHits > 0) tags.push(['◆ SHIELD ×' + p.shieldHits, '#7de3ff']);
+    if (p.status && p.status.burn > 0 && p.hp > 0) tags.push(['🔥 BURNING ' + p.status.burn, '#ff9a3d']);
+    if (p.status && (p.status.frozen > 0 || (p.status.frozenActive && G.activeId === p.id && G.phase === 'turn')) && p.hp > 0) tags.push(['❄ FROZEN', '#9fe8ff']);
+    if (tags.length) {
+      ctx.font = '900 10px ' + FONT; ctx.textAlign = alignRight ? 'right' : 'left';
+      let tx2 = alignRight ? bx + bw : bx;
+      for (const [txt, col] of tags) { ctx.fillStyle = col; ctx.fillText(txt, tx2, y + 48); const tw = ctx.measureText(txt).width + 8; tx2 += alignRight ? -tw : tw; }
     }
     ctx.restore(); ctx.textAlign = 'left';
   }
@@ -151,7 +156,7 @@
     if (ammo <= 0) { ctx.font = '900 ' + (sel ? 12 : 10) + 'px ' + FONT; ctx.fillStyle = '#ff8a9a'; }
     else ctx.fillStyle = '#ffffff';
     ctx.fillText(txt, cx0 - gw / 2 + (ammo > 0 ? iconS + gap : 0) + tw / 2, ammoY);
-    // Hotkey number badge (1-3 select directly)
+    // Hotkey number badge (1-7 select directly)
     ctx.font = '900 10px ' + FONT; ctx.fillStyle = 'rgba(8,24,52,.75)';
     ctx.beginPath(); ctx.arc(x + 9, y + 9, 6.5, 0, TAU); ctx.fill();
     ctx.fillStyle = '#e6f6ff'; ctx.fillText(String(index + 1), x + 9, y + 9.5);
@@ -179,7 +184,7 @@
     if (isActive && !p.isCPU) {
       const c = deckCenter(p);
       ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,25,50,.55)';
-      const label = 'Q / 1-3 SWITCH · TAB ARSENAL';
+      const label = 'Q / 1-7 SWITCH · TAB ARSENAL';
       const tw = ctx.measureText(label).width + 14;
       rr(ctx, c.x - tw / 2, c.y + 60, tw, 15, 7.5); ctx.fill();
       ctx.fillStyle = '#e6f6ff'; ctx.fillText(label, c.x, c.y + 71); ctx.textAlign = 'left';
@@ -266,7 +271,9 @@
     if (p.isCPU) return;
     const pr = MB.Combat.preview(p, G);
     const pts = pr.sim.pts, col = MB.SLOT_COLORS[p.id].accent;
-    const maxN = mode === 'short' ? Math.min(pts.length, 2 * 26) : pts.length;
+    const crazy = pr.weapon.type === 'crazy' && pr.sim.firstBounce > 0;
+    let maxN = mode === 'short' ? Math.min(pts.length, 2 * 26) : pts.length;
+    if (crazy) maxN = Math.min(maxN, pr.sim.firstBounce + 2);
     ctx.save();
     ctx.setLineDash([5, 7]); ctx.lineDashOffset = -performance.now() / 40;
     ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(19,33,58,.35)';
@@ -274,7 +281,11 @@
     ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.9;
     ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < maxN; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke();
     ctx.setLineDash([]);
-    if (mode === 'full') {
+    if (crazy) {
+      // Unpredictable after the first bounce: show a wobbling question mark.
+      const qx = pts[pr.sim.firstBounce], qy = pts[pr.sim.firstBounce + 1] - 16 + Math.sin(performance.now() / 150) * 2;
+      ctx.font = '900 20px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#13213a'; ctx.strokeText('?', qx, qy); ctx.fillStyle = '#ff9ad5'; ctx.fillText('?', qx, qy);
+    } else if (mode === 'full') {
       const b = pr.sim.bounces;
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < b.length; i += 2) { ctx.beginPath(); ctx.arc(b[i], b[i + 1], 2.6, 0, TAU); ctx.fill(); }
@@ -282,9 +293,9 @@
       if (e.type !== 'out' && e.type !== 'timeout') {
         const hit = e.type === 'hit';
         ctx.globalAlpha = 0.16; ctx.fillStyle = hit ? '#ef4444' : '#f59e0b';
-        ctx.beginPath(); ctx.arc(e.x, e.y, pr.weapon.radius, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(pr.weapon.radius, pr.weapon.type === 'hive' ? 34 : pr.weapon.type === 'napalm' ? pr.weapon.patchW / 2 : 0), 0, TAU); ctx.fill();
         ctx.globalAlpha = 0.55; ctx.strokeStyle = hit ? '#ef4444' : '#f59e0b'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
-        ctx.beginPath(); ctx.arc(e.x, e.y, pr.weapon.radius, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(pr.weapon.radius, pr.weapon.type === 'hive' ? 34 : pr.weapon.type === 'napalm' ? pr.weapon.patchW / 2 : 0), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
         ctx.globalAlpha = 0.95; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(e.x, e.y, 9, 0, TAU); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(e.x - 14, e.y); ctx.lineTo(e.x + 14, e.y); ctx.moveTo(e.x, e.y - 14); ctx.lineTo(e.x, e.y + 14); ctx.stroke();

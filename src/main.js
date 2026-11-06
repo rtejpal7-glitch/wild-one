@@ -115,6 +115,14 @@
       // Fuse blink speeds up near detonation.
       const left = b.fuse - b.age, blink = left < 50 ? (Math.floor(b.age / 3) % 2) : (Math.floor(b.age / 10) % 2);
       if (blink) { ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(0, -8, 2.2, 0, TAU); ctx.fill(); }
+    } else if (b.kind !== 'burst') {
+      // Thrown specials: their held art, spinning (crazy ball squashes on bounces).
+      const w = MB.WEAPONS[b.weaponIndex], img = MB.Assets.image(w.held.src);
+      if (b.kind === 'crazy') { const a = Math.atan2(b.vy, b.vx), q = b.squash || 0; ctx.rotate(a); ctx.scale(1 + q * 0.35, 1 - q * 0.3); ctx.rotate(-a); }
+      ctx.rotate(b.spin || 0);
+      const s = b.kind === 'crazy' ? 16 : 17;
+      if (MB.Assets.ready(img)) ctx.drawImage(img, -s / 2, -s * w.held.vb[1] / w.held.vb[0] * 0.55, s, s * w.held.vb[1] / w.held.vb[0]);
+      if (b.kind === 'crazy' && b.fuse) { const left = b.fuse - b.age; if (left < 60 && Math.floor(b.age / 4) % 2) { ctx.fillStyle = 'rgba(255,60,60,.55)'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill(); } }
     } else {
       ctx.rotate(Math.atan2(b.vy, b.vx));
       ctx.globalCompositeOperation = 'lighter';
@@ -146,6 +154,7 @@
     MB.World.drawBack(ctx, { x: cam.x, y: cam.y });
     MB.World.drawTerrain(ctx);
     for (const it of G.pickups) drawPickup(it);
+    MB.Hazards.drawFires(ctx);
     for (const p of G.players) contactShadow(p);
     // Inactive player first, so the active fighter is always on top.
     const order = G.players.slice().sort((a, b) => (a.id === G.activeId) - (b.id === G.activeId));
@@ -156,8 +165,10 @@
       MB.Rig.drawCharacter(ctx, p, blink ? { alpha: 0.45 } : {});
       if (p.flash > 0) MB.Rig.drawFlash(ctx, p, Math.min(1, p.flash) * 0.85);
       drawShield(p);
+      MB.Hazards.drawStatus(ctx, p);
     }
     for (const b of MB.Combat.projectiles) drawProjectile(b);
+    MB.Hazards.drawSwarms(ctx);
     MB.FX.draw(ctx);
     MB.World.drawFront(ctx);
     if (G.mode !== 'demo') { MB.HUD.trajectory(ctx, G); MB.HUD.worldOverlays(ctx, G); }

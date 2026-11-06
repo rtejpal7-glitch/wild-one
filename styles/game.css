@@ -203,3 +203,18 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; margin: 0 .1em;
 .char-grid .cc-name { font-size: calc(var(--u)*16); }
 .char-grid .chosen::after { right: calc(var(--u)*6); top: calc(var(--u)*2); }
 .cc-info { display: flex; flex-direction: column; gap: calc(var(--u)*2); min-height: calc(var(--u)*44); padding: calc(var(--u)*4) calc(var(--u)*6); text-align: center; }
+
+/* seven-weapon arsenal: 4 + 3 grid, compact cards */
+#arsenalPanel { width: calc(var(--u)*820); padding: calc(var(--u)*14); }
+#arsenalGrid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: calc(var(--u)*9); }
+.weapon-card { padding: calc(var(--u)*8) calc(var(--u)*8) calc(var(--u)*8); gap: calc(var(--u)*3); }
+.weapon-card > img { height: calc(var(--u)*58); }
+.weapon-card .weapon-name { font-size: calc(var(--u)*14); }
+.weapon-card .weapon-desc { font-size: calc(var(--u)*9.5); min-height: 3.6em; line-height: 1.25; }
+.wc-stat { font-size: calc(var(--u)*9); }
+.arsenal-header { margin-bottom: calc(var(--u)*8); }
+.arsenal-footer { margin-top: calc(var(--u)*8); }
+.loadout-icons { gap: calc(var(--u)*3); margin-right: calc(var(--u)*10); }
+.loadout-icons img { width: calc(var(--u)*20); height: calc(var(--u)*18); }
+.loadout-icons .li { font-size: calc(var(--u)*12); }
+.loadout-icons .li.none { opacity: .25; }

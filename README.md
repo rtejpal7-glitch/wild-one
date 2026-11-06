@@ -14,7 +14,7 @@ It also works straight from `file://`. The UI font (Lilita One) loads from Googl
 | Drop through a floating island / fast-fall | ↓ |
 | Aim up / down | A or W / D or S |
 | Fire | Space |
-| Next weapon / pick directly | Q / 1 2 3 (or click a deck card) |
+| Next weapon / pick directly | Q / 1–7 (or click a deck card) |
 | Full arsenal | Tab or E |
 | Pause | Esc or P |
 | Next round | N or Enter |
@@ -37,6 +37,7 @@ src/effects.js        particles, muzzle flashes, debris, damage numbers, shake, 
 src/world.js          4 map themes, cached parallax layers, destructible platforms, ambience
 src/character-rig.js  layered character rig, weapon-grip solver, all animation states
 src/combat.js         firing rules, projectiles, explosions, damage, trajectory guide
+src/hazards.js        lasting effects: napalm fire patches, bee swarms, burning/frozen status
 src/game.js           match state machine: turns, pickups, falls/respawn, rounds, match end
 src/ai.js             CPU opponent (uses the same simulation as the guide)
 src/hud.js            health panels, 3-card weapon deck, round/score/timer HUD, banners
@@ -49,7 +50,7 @@ assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in confi
 assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
 tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
-tools/test.js         automated Playwright gameplay tests (72 checks)
+tools/test.js         automated Playwright gameplay tests (85 checks)
 tools/soak.js         CPU-vs-CPU soak test: full matches on every map/fighter with per-step invariant checks
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
@@ -79,3 +80,16 @@ Tuck, Rocco, Ozzie and Kira are cut straight from the reference sheet in `assets
 - Kira's raised fists were painted out so rig arms can grip the weapons, the same way as Milo and Bao.
 - Ozzie holds weapons with wing-arms.
 - Tuck and Rocco walk on four legs, so their weapons sit on a swivelling harness mount (`mount` point in `src/config.js`) instead of being held.
+
+## Weapons
+| # | Weapon | Kind | Behaviour |
+|---|---|---|---|
+| 1 | Rocket Launcher | direct | Explodes on contact, carves platforms |
+| 2 | Grenade | bouncing | Bounces, explodes after 2.4 s or on a direct hit |
+| 3 | Heavy Rapid-Fire | burst | 8-round flat burst, 1 ammo per burst |
+| 4 | Napalm Flask | lasting | Leaves a fire patch for 3 turns; anyone touching it catches fire (6 dmg at the start of each of their next 2 turns) |
+| 5 | Beehive | lasting / homing | Swarm chases the **nearest** fighter, thrower included, stinging for 9 s (carries over into the next turn) |
+| 6 | Crazy Ball | unpredictable | Random ricochet on every bounce, explodes after 4.2 s; the guide only shows the first hop |
+| 7 | Frost Bomb | status | Icy blast; frozen fighters run at 45 % speed and jump lower on their next turn (also puts out fire) |
+
+Every blast, fire patch and swarm can hurt both fighters. Kits: Balanced, Demolition, Grenadier, Gunner and **Chaos** (specials-heavy). Ammo crates give basic ammo plus one random special.

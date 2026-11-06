@@ -26,7 +26,7 @@
     if (intent.left) dir -= 1;
     if (intent.right) dir += 1;
     if (dir !== 0) p.facing = dir;
-    const target = dir * P.maxRun;
+    const target = dir * P.maxRun * (p.speedMul || 1);
     const accel = grounded ? P.groundAccel * Math.max(0.3, fr) : P.airAccel;
     const decel = grounded ? P.groundDecel * fr : P.airDecel;
     let rate = decel;
@@ -42,7 +42,7 @@
     p.coyote = grounded ? P.coyote : Math.max(0, p.coyote - 1);
     p.jumpBuf = intent.jumpPressed ? P.jumpBuffer : Math.max(0, p.jumpBuf - 1);
     if (p.jumpBuf > 0 && p.coyote > 0) {
-      p.vy = P.jumpV; p.onGround = false; p.coyote = 0; p.jumpBuf = 0; ev.jumped = true; p.dropFrom = null;
+      p.vy = P.jumpV * (p.jumpMul || 1); p.onGround = false; p.coyote = 0; p.jumpBuf = 0; ev.jumped = true; p.dropFrom = null;
       p.jumpedThisAir = true; p.jumpCutDone = false;
     }
     // Releasing jump early gives a shorter hop (applied once per jump).
@@ -157,7 +157,7 @@
       for (const s of solids) {
         const c = circleRect(b.x, b.y, b.r, s);
         if (!c) continue;
-        if (b.kind !== 'grenade') { event = { type: 'impact', solid: s, x: b.x, y: b.y }; break; }
+        if (!b.bounce) { event = { type: 'impact', solid: s, x: b.x, y: b.y }; break; }
         // Grenade bounce: reflect around the contact normal.
         let nx = c.dx, ny = c.dy, d = Math.hypot(nx, ny);
         if (d < 0.0001) {
@@ -172,8 +172,18 @@
           const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty;
           const nvn = -vn * b.bounce, nvt = vt * b.friction;
           b.vx = nx * nvn + tx * nvt; b.vy = ny * nvn + ty * nvt;
+          if (b.chaos) {
+            // Crazy ball: every bounce kicks off at a random angle and speed (seeded per ball).
+            b.rs = (b.rs * 1664525 + 1013904223) >>> 0; const r1 = b.rs / 4294967296;
+            b.rs = (b.rs * 1664525 + 1013904223) >>> 0; const r2 = b.rs / 4294967296;
+            const ang = Math.atan2(b.vy, b.vx) + (r1 - 0.5) * 2 * b.chaos;
+            const sp = Math.min(11, Math.max(4, Math.hypot(b.vx, b.vy) * (0.8 + r2 * 0.55)));
+            b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp;
+            if (b.vx * nx + b.vy * ny < 1) { b.vx += nx * 2.5; b.vy += ny * 2.5; } // always leave the surface
+            b.bounces = (b.bounces || 0) + 1;
+          }
           if (Math.abs(vn) > 1.2) event = { type: 'bounce', x: b.x, y: b.y, strength: Math.min(1, Math.abs(vn) / 6) };
-          if (ny < -0.7 && Math.abs(b.vy) < 1.1) { b.vy = 0; b.vx *= 0.9; b.resting = true; }
+          if (!b.chaos && ny < -0.7 && Math.abs(b.vy) < 1.1) { b.vy = 0; b.vx *= 0.9; b.resting = true; }
         }
       }
     }
@@ -193,14 +203,15 @@
     const b = Object.assign({ age: 0 }, spawn);
     const pts = [b.x, b.y];
     const bounces = [];
+    let firstBounce = -1;
     for (let i = 0; i < maxSteps; i++) {
       const ev = stepProjectile(b, solids, targets);
       pts.push(b.x, b.y);
       if (!ev) continue;
-      if (ev.type === 'bounce') { bounces.push(ev.x, ev.y); continue; }
-      return { pts, bounces, end: ev, steps: i + 1 };
+      if (ev.type === 'bounce') { if (!bounces.length) firstBounce = pts.length; bounces.push(ev.x, ev.y); continue; }
+      return { pts, bounces, end: ev, steps: i + 1, firstBounce };
     }
-    return { pts, bounces, end: { type: 'timeout', x: b.x, y: b.y }, steps: maxSteps };
+    return { pts, bounces, end: { type: 'timeout', x: b.x, y: b.y }, steps: maxSteps, firstBounce };
   }
 
   // Blast damage falls off with distance from the blast to the nearest point of the hitbox.

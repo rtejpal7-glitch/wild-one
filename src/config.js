@@ -129,18 +129,61 @@ window.MB = window.MB || {};
       stats: { power: 0.6, blast: 0.2, range: 1.0 },
       held: { src: 'assets/weapons/held/minigun.svg', vb: [240, 100], scale: 0.26, pivot: [86, 46], rear: [50, 72], front: [127, 72], muzzle: [222, 46], back: [10, 46], twoHanded: true },
       recoil: 2.2, shake: 0.12
+        },
+    // ---- lasting-effect & chaos weapons (all of them can hurt the thrower too)
+    {
+      id: 'napalm', name: 'Napalm Flask', short: 'Napalm', type: 'napalm',
+      speed: 7.4, gravity: 0.3, radius: 28, damage: 8, projectileR: 6, cooldown: 800,
+      patchW: 120, patchTurns: 3, burnTurns: 2, burnDamage: 6, contactDamage: 3,
+      color: '#ff7a1a', icon: 'assets/weapons/icons/napalm.png', ammoIcon: 'assets/weapons/ammo/napalm-ammo.png',
+      desc: 'Splashes burning fuel that keeps burning for 3 turns. Anyone caught catches fire and burns at the start of their turns.',
+      stats: { power: 0.45, blast: 0.6, range: 0.55 },
+      held: { src: 'assets/weapons/held/napalm.svg', vb: [100, 110], scale: 0.15, pivot: [50, 70], rear: [50, 74], muzzle: [50, 70], twoHanded: false, holdOut: 9 },
+      recoil: 0, shake: 0.25
+    },
+    {
+      id: 'beehive', name: 'Beehive', short: 'Beehive', type: 'hive',
+      speed: 7.2, gravity: 0.3, radius: 0, damage: 0, projectileR: 7, cooldown: 800,
+      bees: 8, swarmMs: 9000, sting: 2, stingEvery: 32, beeSpeed: 2.3,
+      color: '#ffbe2e', icon: 'assets/weapons/icons/beehive.png', ammoIcon: 'assets/weapons/ammo/beehive-ammo.png',
+      desc: 'Cracks open into an angry swarm that chases the NEAREST fighter, even you, for 9 seconds.',
+      stats: { power: 0.5, blast: 0.3, range: 0.55 },
+      held: { src: 'assets/weapons/held/beehive.svg', vb: [100, 110], scale: 0.16, pivot: [50, 62], rear: [50, 70], muzzle: [50, 62], twoHanded: false, holdOut: 9 },
+      recoil: 0, shake: 0.05
+    },
+    {
+      id: 'crazyball', name: 'Crazy Ball', short: 'Crazy Ball', type: 'crazy',
+      speed: 8.2, gravity: 0.28, radius: 60, damage: 34, projectileR: 7, cooldown: 800,
+      fuse: 4200, bounce: 0.9, friction: 0.98, chaos: 0.9,
+      color: '#ff4fa3', icon: 'assets/weapons/icons/crazyball.png', ammoIcon: 'assets/weapons/ammo/crazyball-ammo.png',
+      desc: 'Ricochets at random angles on every bounce, then explodes. The guide only shows the first hop!',
+      stats: { power: 0.75, blast: 0.6, range: 0.9 },
+      held: { src: 'assets/weapons/held/crazyball.svg', vb: [100, 100], scale: 0.15, pivot: [50, 50], rear: [50, 56], muzzle: [50, 50], twoHanded: false, holdOut: 9 },
+      recoil: 0, shake: 0.4
+    },
+    {
+      id: 'frost', name: 'Frost Bomb', short: 'Frost', type: 'frost',
+      speed: 7.6, gravity: 0.32, radius: 72, damage: 14, projectileR: 7, cooldown: 800,
+      freezeTurns: 1, speedMul: 0.45, jumpMul: 0.72,
+      color: '#8fe3ff', icon: 'assets/weapons/icons/frostbomb.png', ammoIcon: 'assets/weapons/ammo/frostbomb-ammo.png',
+      desc: 'Icy blast. Anyone caught is frozen: slow and low-jumping for their next turn.',
+      stats: { power: 0.35, blast: 0.8, range: 0.55 },
+      held: { src: 'assets/weapons/held/frostbomb.svg', vb: [100, 110], scale: 0.15, pivot: [50, 66], rear: [50, 72], muzzle: [50, 66], twoHanded: false, holdOut: 9 },
+      recoil: 0, shake: 0.35
     }
   ];
 
   // Starting ammo presets ("weapon selection" before a match). Order follows WEAPONS.
   MB.LOADOUTS = [
-    { id: 'balanced', name: 'Balanced', ammo: [5, 3, 2], start: 0, desc: 'A bit of everything. The classic kit.' },
-    { id: 'demolition', name: 'Demolition', ammo: [7, 2, 1], start: 0, desc: 'Rocket-heavy. Great for long shots.' },
-    { id: 'grenadier', name: 'Grenadier', ammo: [3, 6, 1], start: 1, desc: 'Bounce shots around cover.' },
-    { id: 'gunner', name: 'Gunner', ammo: [3, 2, 4], start: 2, desc: 'Rapid-fire bursts on flat lines.' }
+    // ammo order: rocket, grenade, minigun, napalm, beehive, crazy ball, frost
+    { id: 'balanced', name: 'Balanced', ammo: [4, 2, 2, 1, 1, 1, 1], start: 0, desc: 'A bit of everything, including one of each special.' },
+    { id: 'demolition', name: 'Demolition', ammo: [6, 2, 1, 0, 0, 2, 0], start: 0, desc: 'Rocket-heavy with crazy-ball backup.' },
+    { id: 'grenadier', name: 'Grenadier', ammo: [2, 5, 1, 1, 0, 2, 0], start: 1, desc: 'Bounce shots and burning fuel.' },
+    { id: 'gunner', name: 'Gunner', ammo: [3, 1, 4, 0, 1, 0, 1], start: 2, desc: 'Rapid-fire bursts, bees and ice.' },
+    { id: 'chaos', name: 'Chaos', ammo: [2, 1, 1, 2, 2, 2, 2], start: 3, desc: 'Fire, bees, ice and bouncing madness.' }
   ];
-  MB.AMMO_CAPS = [8, 6, 5];
-  MB.AMMO_CRATE = [2, 1, 1];
+  MB.AMMO_CAPS = [8, 6, 5, 3, 3, 3, 3];
+  MB.AMMO_CRATE = [2, 1, 1, 0, 0, 0, 0]; // plus one random special (see game.js)
 
   MB.PICKUP_TYPES = {
     health: { name: 'HEALTH +25', color: '#ef4444' },
@@ -196,6 +239,10 @@ window.MB = window.MB || {};
     weapon1: ['Digit1', 'Numpad1'],
     weapon2: ['Digit2', 'Numpad2'],
     weapon3: ['Digit3', 'Numpad3'],
+    weapon4: ['Digit4', 'Numpad4'],
+    weapon5: ['Digit5', 'Numpad5'],
+    weapon6: ['Digit6', 'Numpad6'],
+    weapon7: ['Digit7', 'Numpad7'],
     arsenal: ['Tab', 'KeyE'],
     pause: ['Escape', 'KeyP'],
     help: ['KeyH'],
