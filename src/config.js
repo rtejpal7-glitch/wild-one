@@ -20,7 +20,7 @@ window.MB = window.MB || {};
   // The rig converts them to world units with k = height / origH.
   MB.CHARACTERS = {
     milo: {
-      id: 'milo', name: 'MILO', fullName: 'Milo the Monkey', species: 'monkey',
+      id: 'milo', cardColor: '#ff9d4a', name: 'MILO', fullName: 'Milo the Monkey', species: 'monkey',
       blurb: 'Cheeky, bouncy and never sits still. Loves big booms.',
       art: 'assets/characters/monkey/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 863, origH: 852, height: 80,
@@ -31,7 +31,7 @@ window.MB = window.MB || {};
       portraitBg: '#f5b66e'
     },
     bao: {
-      id: 'bao', name: 'BAO', fullName: 'Bao the Panda', species: 'panda',
+      id: 'bao', cardColor: '#6cc8ff', name: 'BAO', fullName: 'Bao the Panda', species: 'panda',
       blurb: 'Calm, cuddly and surprisingly accurate. Snack-powered.',
       art: 'assets/characters/panda/', layers: ['torso', 'head', 'legBack', 'legFront'],
       origW: 808, origH: 835, height: 80,
@@ -43,7 +43,7 @@ window.MB = window.MB || {};
     },
     // Roster cut from the reference sheet (tools/build_ref_characters.py); coordinates in crop pixels.
     tuck: {
-      id: 'tuck', hitW: 52, name: 'TUCK', fullName: 'Tuck the Tortoise', species: 'tortoise',
+      id: 'tuck', cardColor: '#7fdc4f', hitW: 52, name: 'TUCK', fullName: 'Tuck the Tortoise', species: 'tortoise',
       blurb: 'Slow to run, impossible to rattle. Packs a shell-mounted cannon.',
       art: 'assets/characters/tuck/', layers: ['torso', 'head', 'legBack', 'legFront'],
       origW: 439, origH: 450, height: 66,
@@ -54,7 +54,7 @@ window.MB = window.MB || {};
       portraitBg: '#d8f3b0'
     },
     rocco: {
-      id: 'rocco', hitW: 62, name: 'ROCCO', fullName: 'Rocco the Rhino', species: 'rhino',
+      id: 'rocco', cardColor: '#b08cff', hitW: 62, name: 'ROCCO', fullName: 'Rocco the Rhino', species: 'rhino',
       blurb: 'Big horn, bigger heart. Harness-mounted and charging.',
       art: 'assets/characters/rocco/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 588, origH: 498, height: 70,
@@ -65,7 +65,7 @@ window.MB = window.MB || {};
       portraitBg: '#e4e0ef'
     },
     ozzie: {
-      id: 'ozzie', hitW: 38, name: 'OZZIE', fullName: 'Ozzie the Ostrich', species: 'ostrich',
+      id: 'ozzie', cardColor: '#ff7fc4', hitW: 38, name: 'OZZIE', fullName: 'Ozzie the Ostrich', species: 'ostrich',
       blurb: 'All legs and nerves. Lightning reflexes, feathery flair.',
       art: 'assets/characters/ozzie/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 368, origH: 521, height: 88,
@@ -76,7 +76,7 @@ window.MB = window.MB || {};
       portraitBg: '#fbe3d6'
     },
     kira: {
-      id: 'kira', hitW: 40, name: 'KIRA', fullName: 'Kira the Kangaroo', species: 'kangaroo',
+      id: 'kira', cardColor: '#ffc93d', hitW: 40, name: 'KIRA', fullName: 'Kira the Kangaroo', species: 'kangaroo',
       blurb: 'Springy, scrappy and always ready to hop into the fight.',
       art: 'assets/characters/kira/', layers: ['torso', 'head', 'legBack', 'legFront', 'tail'],
       origW: 446, origH: 511, height: 84,
@@ -195,33 +195,52 @@ window.MB = window.MB || {};
   // ground: indestructible floor segments (gaps fall into water/void).
   // platforms: destructible floating islands. spawns: [x] for P1/P2 (feet y found automatically).
   MB.MAPS = [
+    // hills: [amplitude, period, phase] sine layers for the rolling, destructible ground.
+    // props: explosive barrels (x), bounce pads (x), portal pairs [ax, ay, bx, by]. decor is cosmetic.
     {
-      id: 'meadow', name: 'Sunny Meadow', desc: 'Rolling green hills and floating islands. The original arena.',
-      theme: 'meadow', friction: 1, groundY: 492,
+      id: 'meadow', name: 'Sunny Meadow', desc: 'Rolling hills, a windmill, bouncy mushrooms and TNT barrels.',
+      theme: 'meadow', friction: 1, groundY: 492, hills: [[18, 620, 0.6], [7, 210, 1.9]],
       ground: [{ x: 0, w: 1000 }],
-      platforms: [{ x: 205, y: 390, w: 190 }, { x: 430, y: 330, w: 145 }, { x: 635, y: 375, w: 175 }, { x: 800, y: 310, w: 125 }],
-      spawns: [85, 895]
+      platforms: [{ x: 205, y: 380, w: 190 }, { x: 430, y: 318, w: 145 }, { x: 635, y: 368, w: 175 }, { x: 800, y: 300, w: 125 }],
+      props: { barrels: [470, 525], springs: [605] },
+      decor: [{ type: 'fence', x: 14 }, { type: 'bush', x: 170 }, { type: 'hay', x: 395 }, { type: 'sign', x: 700 }, { type: 'bush', x: 772 }, { type: 'rock', x: 955 }],
+      spawns: [100, 895]
     },
     {
-      id: 'jungle', name: 'Tropical Jungle', desc: 'Dense canopy with stacked ledges and lots of cover.',
-      theme: 'jungle', friction: 1, groundY: 496,
+      id: 'jungle', name: 'Tropical Jungle', desc: 'Temple ruins, a waterfall and two launch mushrooms.',
+      theme: 'jungle', friction: 1, groundY: 496, hills: [[22, 500, 2.4], [8, 170, 0.3]],
       ground: [{ x: 0, w: 1000 }],
-      platforms: [{ x: 150, y: 400, w: 150 }, { x: 330, y: 318, w: 120 }, { x: 470, y: 405, w: 120 }, { x: 560, y: 262, w: 120 }, { x: 690, y: 345, w: 150 }, { x: 60, y: 300, w: 95 }, { x: 860, y: 268, w: 100 }],
+      platforms: [{ x: 150, y: 392, w: 150 }, { x: 330, y: 310, w: 120 }, { x: 470, y: 398, w: 120 }, { x: 560, y: 252, w: 120 }, { x: 690, y: 336, w: 150 }, { x: 60, y: 290, w: 95 }, { x: 860, y: 258, w: 100 }],
+      props: { barrels: [420], springs: [250, 745] },
+      decor: [{ type: 'fern', x: 120 }, { type: 'totem', x: 335 }, { type: 'fern', x: 520 }, { type: 'fern', x: 640 }, { type: 'rock', x: 830 }, { type: 'fern', x: 965 }],
       spawns: [70, 915]
     },
     {
-      id: 'islands', name: 'Sunset Islands', desc: 'Three beaches over the sea. Fall in and you pay for it.',
-      theme: 'islands', friction: 1, groundY: 486,
+      id: 'islands', name: 'Sunset Islands', desc: 'Three beaches over the sea, linked by a pair of portals.',
+      theme: 'islands', friction: 1, groundY: 486, hills: [[9, 260, 0.5]],
       ground: [{ x: 0, w: 290 }, { x: 385, w: 230 }, { x: 710, w: 290 }],
-      platforms: [{ x: 250, y: 372, w: 170 }, { x: 440, y: 300, w: 125 }, { x: 590, y: 372, w: 160 }, { x: 70, y: 330, w: 110 }, { x: 830, y: 318, w: 110 }],
+      platforms: [{ x: 250, y: 365, w: 170 }, { x: 440, y: 292, w: 125 }, { x: 590, y: 365, w: 160 }, { x: 70, y: 325, w: 110 }, { x: 830, y: 312, w: 110 }],
+      props: { barrels: [455, 560], portals: [[125, 245, 885, 235]] },
+      decor: [{ type: 'palm', x: 26 }, { type: 'umbrella', x: 205 }, { type: 'shell', x: 250 }, { type: 'shell', x: 760 }, { type: 'umbrella', x: 805 }, { type: 'palm', x: 975, flip: true }],
       spawns: [90, 905]
     },
     {
-      id: 'winter', name: 'Winter Arena', desc: 'Icy ledges are slippery. Watch your footing.',
-      theme: 'winter', friction: 0.22, groundY: 494,
+      id: 'winter', name: 'Winter Arena', desc: 'Icy hills are slippery. Springs, snowmen and a castle of ice.',
+      theme: 'winter', friction: 0.22, groundY: 494, hills: [[20, 560, 1.2], [6, 190, 2.7]],
       ground: [{ x: 0, w: 1000 }],
-      platforms: [{ x: 170, y: 385, w: 165 }, { x: 410, y: 312, w: 180 }, { x: 665, y: 385, w: 165 }, { x: 40, y: 290, w: 100 }, { x: 860, y: 290, w: 100 }],
+      platforms: [{ x: 170, y: 375, w: 165 }, { x: 410, y: 302, w: 180 }, { x: 665, y: 375, w: 165 }, { x: 40, y: 282, w: 100 }, { x: 860, y: 282, w: 100 }],
+      props: { barrels: [470, 530, 762], springs: [305] },
+      decor: [{ type: 'pine', x: 22 }, { type: 'snowman', x: 205 }, { type: 'crystal', x: 385 }, { type: 'pine', x: 625 }, { type: 'snowman', x: 860, flip: true }, { type: 'crystal', x: 975 }],
       spawns: [90, 900]
+    },
+    {
+      id: 'volcano', name: 'Lava Crater', desc: 'Islands of rock over a lava lake, under an erupting volcano.',
+      theme: 'volcano', friction: 1, groundY: 490, hills: [[10, 280, 1.1], [5, 120, 0.2]],
+      ground: [{ x: 0, w: 320 }, { x: 420, w: 170 }, { x: 690, w: 310 }],
+      platforms: [{ x: 150, y: 378, w: 130 }, { x: 330, y: 300, w: 110 }, { x: 450, y: 380, w: 110 }, { x: 560, y: 300, w: 110 }, { x: 730, y: 378, w: 130 }, { x: 60, y: 282, w: 90 }, { x: 860, y: 282, w: 90 }],
+      props: { barrels: [245, 505], springs: [775], portals: [[370, 425, 640, 425]] },
+      decor: [{ type: 'lavarock', x: 125 }, { type: 'skull', x: 290 }, { type: 'lavarock', x: 455 }, { type: 'skull', x: 720 }, { type: 'lavarock', x: 850 }, { type: 'lavarock', x: 975 }],
+      spawns: [80, 920]
     }
   ];
 

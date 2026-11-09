@@ -33,16 +33,21 @@
         const col = (slot) => {
           const who = slot === 1 ? (setup.mode === 'cpu' ? 'YOU' : 'PLAYER 1') : (setup.mode === 'cpu' ? 'CPU' : 'PLAYER 2');
           const sel = setup['p' + slot].charId;
-          const c0 = MB.CHARACTERS[sel];
-          return '<div class="pick-col slot' + slot + '"><div class="pick-head">' + who + '</div><div class="char-grid">' +
-            MB.CHARACTER_ORDER.map(id => { const c = MB.CHARACTERS[id]; return '<button data-nav data-act="pick" data-slot="' + slot + '" data-id="' + id + '" class="char-card' + (sel === id ? ' chosen' : '') + '" title="' + esc(c.fullName) + '">' + portrait(id) + '<span class="cc-name">' + c.name + '</span></button>'; }).join('') +
-            '</div><div class="cc-info"><span class="cc-full">' + esc(c0.fullName) + '</span><span class="cc-blurb">' + esc(c0.blurb) + '</span></div></div>';
+          return '<div class="pick-col slot' + slot + '"><div class="pick-head">' + who + '</div><div class="fighter-grid">' +
+            MB.CHARACTER_ORDER.map((id, k) => { const c = MB.CHARACTERS[id]; return '<button data-nav data-act="pick" data-slot="' + slot + '" data-id="' + id + '" class="fighter-card' + (sel === id ? ' chosen' : '') + '" style="--bg:' + (c.cardColor || c.portraitBg) + ';--delay:' + (k * 0.27 + slot * 0.13).toFixed(2) + 's" title="' + esc(c.fullName) + '"><span class="fc-shine"></span><canvas class="fc-canvas" data-char="' + id + '" data-facing="' + (slot === 1 ? 1 : -1) + '"></canvas><span class="fc-name">' + c.name + '</span></button>'; }).join('') +
+            '</div></div>';
         };
-        return '<div class="panel wide"><h2>CHOOSE YOUR FIGHTERS</h2><div class="pick-row">' + col(1) + '<div class="vs-mid">VS</div>' + col(2) + '</div>' +
+        return '<div class="panel wide fighters"><h2>CHOOSE YOUR FIGHTERS</h2><div class="pick-row">' + col(1) + '<div class="vs-mid">VS</div>' + col(2) + '</div>' +
           '<div class="row-btns"><button data-nav data-act="back" class="btn btn-ghost">◀ BACK</button><button data-nav data-act="next" class="btn btn-primary">NEXT: WEAPONS ▶</button></div></div>';
       },
+      after: () => startCardPreviews(),
       act: {
-        pick: (b) => { setup['p' + b.dataset.slot].charId = b.dataset.id; MB.Audio.play('uiSelect'); rerender(b); },
+        pick: (b) => {
+          setup['p' + b.dataset.slot].charId = b.dataset.id; MB.Audio.play('uiSelect');
+          root.querySelectorAll('.slot' + b.dataset.slot + ' .fighter-card').forEach(c => c.classList.toggle('chosen', c === b));
+          b.classList.remove('picked'); void b.offsetWidth; b.classList.add('picked');
+          MB.Game.setDemoFighters(setup.p1.charId, setup.p2.charId);
+        },
         next: () => go('loadouts'), back: () => back()
       },
       back: () => back()
@@ -75,7 +80,7 @@
         root.querySelectorAll('canvas[data-thumb]').forEach(cv => { cv.width = 240 * 2; cv.height = 134 * 2; MB.World.renderThumb(MB.MAPS.find(m => m.id === cv.dataset.thumb), cv); });
       },
       act: {
-        map: (b) => { setup.mapId = b.dataset.id; MB.Audio.play('uiSelect'); root.querySelectorAll('.map-card').forEach(c => c.classList.toggle('chosen', c === b)); MB.Game.startDemo(setup.mapId); },
+        map: (b) => { setup.mapId = b.dataset.id; MB.Audio.play('uiSelect'); root.querySelectorAll('.map-card').forEach(c => c.classList.toggle('chosen', c === b)); MB.Game.startDemo(setup.mapId, setup.p1.charId, setup.p2.charId); },
         opt: (b) => {
           if (b.dataset.key === 'ROUNDS') { setup.bestOf = +b.dataset.val; MB.Settings.set('bestOf', setup.bestOf); }
           else { setup.cpuLevel = b.dataset.val; MB.Settings.set('cpuLevel', setup.cpuLevel); }
@@ -140,7 +145,7 @@
         else if (G.mode === 'cpu' && G.playerById(m.winner).isCPU) MB.Audio.play('defeat');
         else { MB.Audio.play('victory'); MB.FX.confetti(0, MB.W, -20, 120); }
       },
-      act: { rematch: () => { hideAll(); MB.Game.startMatch(MB.Game.setup); enterGame(); }, setup: () => { setup = MB.Game.setup; stack = ['title']; current = null; go('characters', { replace: true }); stack = ['title']; MB.Game.startDemo(setup.mapId); }, menu: () => toTitle() },
+      act: { rematch: () => { hideAll(); MB.Game.startMatch(MB.Game.setup); enterGame(); }, setup: () => { setup = MB.Game.setup; stack = ['title']; current = null; MB.Game.startDemo(setup.mapId, setup.p1.charId, setup.p2.charId); go('characters', { replace: true }); stack = ['title']; }, menu: () => toTitle() },
       keys: { restart: 'rematch', confirm: 'rematch' }, back: null, tone: 'soft'
     },
     pause: {
@@ -190,12 +195,47 @@
     }
   };
 
+  // ------------------------------------------------------------------ live fighter cards
+  // Every card shows the whole character idling with a weapon, drawn by the real rig.
+  let previewRaf = 0;
+  function startCardPreviews() {
+    cancelAnimationFrame(previewRaf);
+    const items = [...root.querySelectorAll('canvas.fc-canvas')].map(cv => {
+      const id = cv.dataset.char, facing = +cv.dataset.facing;
+      const p = MB.Game.makePlayer(facing > 0 ? 1 : 2, id, 'balanced');
+      p.x = 0; p.y = 0; p.facing = facing; p.aim = 22; p.weaponIndex = 0; p.onGround = true;
+      return { cv, p, ctx: cv.getContext('2d') };
+    });
+    let last = performance.now(), t0 = last;
+    const frame = (now) => {
+      if (!items.length || !items[0].cv.isConnected) return;
+      const dt = Math.min(50, now - last); last = now;
+      for (const it of items) {
+        const r = it.cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+        if (it.cv.width !== W || it.cv.height !== H) { it.cv.width = W; it.cv.height = H; }
+        const c = it.ctx, p = it.p;
+        c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+        // gentle aim sway so the pose keeps breathing
+        p.aim = 20 + Math.sin((now - t0) / 700 + p.charId.length) * 10;
+        MB.Rig.animate(p, dt);
+        const sc = H / 112;
+        c.setTransform(sc, 0, 0, sc, W / 2 - (p.x + p.w / 2) * sc, H - 8 * sc - (p.y + p.h) * sc);
+        c.fillStyle = 'rgba(10,20,40,.22)'; c.beginPath(); c.ellipse(p.x + p.w / 2, p.y + p.h + 1, 26, 5, 0, 0, Math.PI * 2); c.fill();
+        MB.Rig.drawCharacter(c, p);
+      }
+      previewRaf = requestAnimationFrame(frame);
+    };
+    previewRaf = requestAnimationFrame(frame);
+  }
+
   // ------------------------------------------------------------------ navigation
   function render(name, opts) {
     const def = SCREENS[name];
     root.innerHTML = '<div class="screen screen-' + name + ' tone-' + (def.tone || 'soft') + '">' + def.render(opts || {}) + '</div>';
     root.classList.add('visible');
     root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); const fn = def.act[b.dataset.act]; if (fn) { if (b.dataset.act !== 'pick' && b.dataset.act !== 'opt' && b.dataset.act !== 'toggle' && b.dataset.act !== 'choice' && b.dataset.act !== 'map') MB.Audio.play(b.dataset.act === 'back' ? 'uiBack' : 'uiSelect'); fn(b); } }));
+    if (setup && MB.Game.mode === 'demo' && ['characters', 'loadouts', 'maps', 'versus'].includes(name)) MB.Game.setDemoFighters(setup.p1.charId, setup.p2.charId);
     if (def.after) def.after(opts || {});
     const first = root.querySelector('.btn-primary[data-nav]') || root.querySelector('[data-nav]');
     if (first && !opts.keepFocus) first.focus({ preventScroll: true });

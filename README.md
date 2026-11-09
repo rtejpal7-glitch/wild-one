@@ -34,7 +34,7 @@ src/audio.js          procedural Web Audio SFX + light music loop (no audio file
 src/input.js          keyboard/touch input with exclusive contexts (game / arsenal / menu)
 src/physics.js        fixed-step character + projectile physics, shared shot simulation
 src/effects.js        particles, muzzle flashes, debris, damage numbers, shake, hit-stop
-src/world.js          4 map themes, cached parallax layers, destructible platforms, ambience
+src/world.js          5 map themes, rolling destructible ground (heightmap), platforms, barrels, bounce pads, portals, landmarks
 src/character-rig.js  layered character rig, weapon-grip solver, all animation states
 src/combat.js         firing rules, projectiles, explosions, damage, trajectory guide
 src/hazards.js        lasting effects: napalm fire patches, bee swarms, burning/frozen status
@@ -50,7 +50,7 @@ assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in confi
 assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
 tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
-tools/test.js         automated Playwright gameplay tests (85 checks)
+tools/test.js         automated Playwright gameplay tests (99 checks)
 tools/soak.js         CPU-vs-CPU soak test: full matches on every map/fighter with per-step invariant checks
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
@@ -93,3 +93,17 @@ Tuck, Rocco, Ozzie and Kira are cut straight from the reference sheet in `assets
 | 7 | Frost Bomb | status | Icy blast; frozen fighters run at 45 % speed and jump lower on their next turn (also puts out fire) |
 
 Every blast, fire patch and swarm can hurt both fighters. Kits: Balanced, Demolition, Grenadier, Gunner and **Chaos** (specials-heavy). Ammo crates give basic ammo plus one random special.
+
+## Arenas
+| Arena | Features |
+|---|---|
+| Sunny Meadow | Rolling hills, windmill and barn, bounce mushroom, TNT barrels |
+| Tropical Jungle | Temple ruins with an animated waterfall, two launch mushrooms, barrel |
+| Sunset Islands | Three beaches over the sea, lighthouse, shipwreck, a **portal pair** linking the outer islands |
+| Winter Arena | Slippery icy hills, ice castle, igloo, spring pad, three barrels |
+| Lava Crater | Rock islands over a lava lake, erupting volcano, portals over the lava gaps, spring, barrels |
+
+- **Destructible ground:** explosions blast craters into the hills (down to bedrock), not just the floating islands.
+- **Explosive barrels** chain-react when caught in a blast.
+- **Bounce pads** launch fighters high into the air.
+- **Portals** teleport fighters *and* projectiles (the aiming guide shows shots going through them).

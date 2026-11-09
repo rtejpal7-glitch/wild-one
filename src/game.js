@@ -62,12 +62,23 @@
     if (MB.HUD) MB.HUD.resetRound();
   }
   // Menu backdrop: idle characters on the chosen map, no turns.
-  function startDemo(mapId) {
+  // Swap the backdrop fighters without restarting the scene (used while picking characters).
+  function setDemoFighters(c1, c2) {
+    if (G.mode !== 'demo' || !G.players.length) return;
+    [c1, c2].forEach((cid, i) => {
+      const old = G.players[i];
+      if (!cid || old.charId === cid) return;
+      const q = makePlayer(i + 1, cid, 'balanced');
+      q.x = old.x + old.w / 2 - q.w / 2; q.y = old.y; q.facing = old.facing; q.aim = old.aim;
+      G.players[i] = q;
+    });
+  }
+  function startDemo(mapId, c1, c2) {
     G.roundToken = (G.roundToken || 0) + 1;
     G.mode = 'demo'; G.phase = 'idle';
     MB.World.load(MB.MAPS.find(m => m.id === mapId) || MB.MAPS[0]);
     MB.Combat.reset(); MB.FX.clear();
-    G.players = [makePlayer(1, 'milo', 'balanced'), makePlayer(2, 'bao', 'balanced')];
+    G.players = [makePlayer(1, c1 || 'milo', 'balanced'), makePlayer(2, c2 || 'bao', 'balanced')];
     G.players[0].x = 640; G.players[1].x = 840; G.players[1].facing = -1;
     G.players.forEach(p => { p.aim = 18; });
     G.pickups = []; G.banner = null; G.paused = false;
@@ -126,11 +137,11 @@
   // ---------------------------------------------------------------- pickups
   function spawnPickup() {
     if (G.pickups.length >= 3) return;
-    const surfaces = MB.World.solids.filter(s => s.w >= 60);
-    if (!surfaces.length) return;
-    for (let tries = 0; tries < 8; tries++) {
-      const s = surfaces[(Math.random() * surfaces.length) | 0];
-      const x = s.x + 16 + Math.random() * (s.w - 48);
+    for (let tries = 0; tries < 12; tries++) {
+      const x = 30 + Math.random() * (MB.W - 84);
+      const topY = MB.Physics.surfaceBelow(x + 12, 0, MB.World.solids.filter(o => !o.barrel));
+      if (topY === null || topY > MB.World.map.groundY + 40) continue;
+      const s = { y: topY };
       if (G.players.some(p => Math.abs(p.x + p.w / 2 - x) < 50 && Math.abs(p.y + p.h - s.y) < 40)) continue;
       const anyLow = G.players.some(p => totalAmmo(p) <= 1);
       const r = Math.random();
@@ -277,6 +288,7 @@
       p.invuln = Math.max(0, p.invuln - S);
       const wasGround = p.onGround;
       const ev = MB.Physics.stepCharacter(p, p.hp > 0 ? intent : NO_INTENT, world);
+      mapFeatures(p);
       if (ev.jumped) { MB.Audio.play('jump'); MB.FX.dust(p.x + p.w / 2, p.y + p.h, 0.6); }
       if (ev.landed && !wasGround) { MB.Rig.onLand(p, ev.landSpeed); if (ev.landSpeed > 4) { MB.Audio.play('land'); MB.FX.dust(p.x + p.w / 2, p.y + p.h, Math.min(1.4, ev.landSpeed / 8)); } }
       // Fell out of the arena: penalty + respawn on the nearest solid ground.
@@ -337,6 +349,29 @@
   }
 
   // Menu backdrop animation: gentle idle aiming.
+  // Bounce pads launch fighters; portals teleport them (keeping their momentum).
+  function mapFeatures(p) {
+    if (p.hp <= 0) return;
+    const feet = p.y + p.h, cx = p.x + p.w / 2;
+    for (const sp of MB.World.springs) {
+      if (p.onGround && cx > sp.x - 4 && cx < sp.x + sp.w + 4 && feet > sp.y - 10 && feet < sp.y + 9) {
+        p.vy = -16; p.onGround = false; p.standingOn = null; p.jumpedThisAir = true; p.jumpCutDone = true; p.coyote = 0;
+        sp.squash = 1; MB.Audio.play('boing', 1); MB.FX.dust(cx, feet, 0.8);
+      }
+    }
+    p.portalCd = Math.max(0, (p.portalCd || 0) - 1);
+    if (!p.portalCd) for (const pr of MB.World.portals) {
+      const cy = p.y + p.h / 2;
+      const ina = Math.hypot(cx - pr.a.x, cy - pr.a.y) < pr.r + 6, inb = !ina && Math.hypot(cx - pr.b.x, cy - pr.b.y) < pr.r + 6;
+      if (!ina && !inb) continue;
+      const to = ina ? pr.b : pr.a;
+      MB.FX.pickupBurst(cx, cy, '#b07bff');
+      p.x = to.x - p.w / 2; p.y = to.y - p.h / 2; p.onGround = false; p.standingOn = null; p.portalCd = 50;
+      MB.FX.pickupBurst(to.x, to.y, '#39d5ff'); MB.Audio.play('portal');
+      break;
+    }
+  }
+
   function stepDemo() {
     G.stepCount++;
     const world = MB.World.physicsWorld();
@@ -347,7 +382,7 @@
   }
 
   Object.assign(G, {
-    makePlayer, playerById, active, other, startMatch, startRound, startDemo, beginTurn, endTurn, nextRound,
+    makePlayer, playerById, active, other, startMatch, startRound, startDemo, setDemoFighters, beginTurn, endTurn, nextRound,
     recordRecent, selectWeapon, cycleWeapon, totalAmmo, onShotFired, onExplosion, onKnockout, step, stepDemo, finishRound
   });
   MB.Game = G;

@@ -218,3 +218,33 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; margin: 0 .1em;
 .loadout-icons img { width: calc(var(--u)*20); height: calc(var(--u)*18); }
 .loadout-icons .li { font-size: calc(var(--u)*12); }
 .loadout-icons .li.none { opacity: .25; }
+
+/* ---------------- fighter select: full-body live cards ---------------- */
+.panel.fighters { width: calc(var(--u)*940); padding: calc(var(--u)*16) calc(var(--u)*20); }
+.fighter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u)*10); padding: calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*4); }
+.fighter-card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: calc(var(--u)*150); padding: 0 0 calc(var(--u)*6);
+  border-radius: calc(var(--u)*16); border: calc(var(--u)*3) solid #0b1626; cursor: pointer; outline: none; color: #fff;
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(255,255,255,.9), rgba(255,255,255,0) 60%),
+    radial-gradient(90% 60% at 50% 100%, rgba(0,0,0,.25), rgba(0,0,0,0) 70%),
+    linear-gradient(170deg, var(--bg), color-mix(in srgb, var(--bg) 55%, #2a62c9));
+  box-shadow: 0 calc(var(--u)*6) 0 #0b1626, 0 calc(var(--u)*10) calc(var(--u)*18) rgba(0,0,0,.35), inset 0 calc(var(--u)*3) 0 rgba(255,255,255,.7), inset 0 calc(var(--u)*-6) calc(var(--u)*10) rgba(0,0,0,.15);
+  animation: fighterBob 2.4s ease-in-out infinite; animation-delay: var(--delay); transition: transform .15s, box-shadow .15s, filter .15s; }
+.fighter-card::after { content: none !important; }
+.fc-canvas { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - calc(var(--u)*26)); pointer-events: none; }
+.fc-name { position: relative; z-index: 2; font-size: calc(var(--u)*19); letter-spacing: .04em; -webkit-text-stroke: calc(var(--u)*4) #0b1626; paint-order: stroke fill; text-shadow: 0 calc(var(--u)*3) 0 #0b1626; }
+.fc-shine { position: absolute; inset: -40% -60%; z-index: 3; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.55) 48%, rgba(255,255,255,0) 56%); animation: fighterShine 3.6s ease-in-out infinite; animation-delay: var(--delay); mix-blend-mode: soft-light; }
+.fighter-card:hover, .fighter-card:focus { filter: brightness(1.08) saturate(1.1); box-shadow: 0 calc(var(--u)*6) 0 #0b1626, 0 0 0 calc(var(--u)*3) var(--cyan), 0 0 calc(var(--u)*22) rgba(36,234,255,.6), inset 0 calc(var(--u)*3) 0 rgba(255,255,255,.7); }
+.fighter-card.chosen { background: radial-gradient(120% 70% at 50% 18%, rgba(255,255,255,.95), rgba(255,255,255,0) 60%), radial-gradient(90% 60% at 50% 100%, rgba(0,0,0,.2), rgba(0,0,0,0) 70%), linear-gradient(170deg, var(--bg), color-mix(in srgb, var(--bg) 55%, #2a62c9)) !important; border-color: #fff; box-shadow: 0 calc(var(--u)*6) 0 #0b1626, 0 0 0 calc(var(--u)*4) var(--gold), 0 0 calc(var(--u)*28) rgba(255,211,77,.85), inset 0 calc(var(--u)*3) 0 rgba(255,255,255,.8); animation: fighterBob 2.4s ease-in-out infinite, chosenGlow 1.2s ease-in-out infinite alternate; animation-delay: var(--delay), 0s; }
+.slot2 .fighter-card.chosen { box-shadow: 0 calc(var(--u)*6) 0 #0b1626, 0 0 0 calc(var(--u)*4) var(--p2), 0 0 calc(var(--u)*28) rgba(255,114,182,.85), inset 0 calc(var(--u)*3) 0 rgba(255,255,255,.8); }
+.slot1 .fighter-card.chosen { box-shadow: 0 calc(var(--u)*6) 0 #0b1626, 0 0 0 calc(var(--u)*4) var(--p1), 0 0 calc(var(--u)*28) rgba(57,213,255,.85), inset 0 calc(var(--u)*3) 0 rgba(255,255,255,.8); }
+.fighter-card.chosen .fc-name { color: var(--gold); }
+.fighter-card.picked { animation: fighterPick .35s cubic-bezier(.2,1.6,.4,1), fighterBob 2.4s ease-in-out .35s infinite; }
+@keyframes fighterBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(calc(var(--u)*-7)) rotate(.6deg); } }
+@keyframes fighterShine { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+@keyframes chosenGlow { from { filter: brightness(1); } to { filter: brightness(1.12); } }
+@keyframes fighterPick { 0% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .fighter-card, .fc-shine { animation: none !important; } }
+
+.map-grid { grid-template-columns: repeat(5, 1fr) !important; gap: calc(var(--u)*9) !important; }
+.map-desc { font-size: calc(var(--u)*10) !important; }

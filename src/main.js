@@ -153,6 +153,7 @@
     ctx.translate(W / 2 + sh.x, H / 2 + sh.y); ctx.rotate(sh.r); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-W / 2 - cam.x, -H / 2 - cam.y);
     MB.World.drawBack(ctx, { x: cam.x, y: cam.y });
     MB.World.drawTerrain(ctx);
+    MB.World.drawProps(ctx);
     for (const it of G.pickups) drawPickup(it);
     MB.Hazards.drawFires(ctx);
     for (const p of G.players) contactShadow(p);

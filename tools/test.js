@@ -344,7 +344,8 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.waitForTimeout(6500);
     ok('Swarm disperses after ~9 seconds', (await st(p, () => MB.Hazards.swarms.length)) === 0);
     // --- Frost bomb: frozen fighter is slow on their next turn
-    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; }); const a = G.players[0], d = G.players[1]; a.x = 150; d.x = 330; d.y = 430; a.weaponIndex = 6; a.ammo[6] = 2; a.aim = 30; a.facing = 1; G.turnTime = 15000; });
+    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; }); const a = G.players[0], d = G.players[1]; a.x = 150; d.x = 330; d.y = MB.World.colTop(350) - d.h; d.vy = 0; a.weaponIndex = 6; a.ammo[6] = 2; a.facing = 1; G.turnTime = 15000;
+      let best = 30, bd = 1e9; for (let aim = 5; aim <= 75; aim += 1) { a.aim = aim; const e = MB.Combat.preview(a, G).sim.end; const dd = Math.hypot(e.x - (d.x + d.w / 2), e.y - (d.y + d.h)); if (dd < bd) { bd = dd; best = aim; } } a.aim = best; });
     await p.keyboard.press('Space');
     await p.waitForFunction(() => MB.Game.players[1].status.frozen > 0, null, { timeout: 5000 }).catch(() => {});
     const fz = await st(p, () => MB.Game.players[1].status.frozen);
@@ -353,11 +354,11 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.waitForFunction(() => MB.Game.activeId === 2 && MB.Game.phase === 'turn', null, { timeout: 6000 });
     await p.waitForTimeout(200);
     const x0 = await st(p, () => MB.Game.players[1].x);
-    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(500); await p.keyboard.up('ArrowRight');
-    const x1 = await st(p, () => MB.Game.players[1].x);
-    ok('Frozen fighter runs slowly on their next turn', x1 - x0 > 5 && x1 - x0 < 55, `moved ${(x1 - x0).toFixed(1)}px in 0.5s (normal ~95px)`);
+    await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(500); await p.keyboard.up('ArrowLeft');
+    const x1 = x0 - (x0 - await st(p, () => MB.Game.players[1].x)) * 1;
+    ok('Frozen fighter runs slowly on their next turn', x0 - x1 > 5 && x0 - x1 < 55, `moved ${(x0 - x1).toFixed(1)}px in 0.5s (normal ~95px)`);
     // --- Crazy ball: guide shows only the first hop; ball bounces unpredictably then explodes
-    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; q.speedMul = 1; q.jumpMul = 1; }); const a = G.players[0]; a.x = 150; a.weaponIndex = 5; a.ammo[5] = 2; a.aim = 40; a.facing = 1; G.turnTime = 15000; });
+    await setTurn(() => { const G = MB.Game; G.beginTurn(1); MB.Hazards.reset(); G.players.forEach(q => { q.hp = 100; q.status = { burn: 0, frozen: 0 }; q.speedMul = 1; q.jumpMul = 1; }); const a = G.players[0]; G.players[1].x = 900; a.x = 150; a.weaponIndex = 5; a.ammo[5] = 2; a.aim = 40; a.facing = 1; G.turnTime = 15000; });
     const pred = await st(p, () => { const pr = MB.Combat.preview(MB.Game.active(), MB.Game); return { fb: pr.sim.firstBounce, total: pr.sim.pts.length }; });
     ok('Crazy-ball guide stops at the first bounce', pred.fb > 0 && pred.fb < pred.total, JSON.stringify(pred));
     await st(p, () => { window.__explosions = []; });
@@ -369,6 +370,55 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     const paths = await st(p, () => { const a = MB.Game.players[0]; const w = MB.WEAPONS[5]; return [1, 2].map(seed => { const sp = MB.Combat.spawnFor(a, w, 40, 1, 0, seed * 99991); const r = MB.Physics.simulate(sp, MB.World.solids, [], 400); return [Math.round(r.end.x), Math.round(r.end.y)]; }); });
     ok('Identical crazy-ball throws diverge after bouncing', paths[0][0] !== paths[1][0] || paths[0][1] !== paths[1][1], JSON.stringify(paths));
     ok('No page errors (new weapons)', errs.length === 0, errs.join(' | '));
+    await p.close();
+  });
+
+  await run('map-features', async () => {
+    const { p, errs } = await newGame(b);
+    // Walking over hills keeps the fighter grounded (no hopping between columns).
+    await st(p, () => { const G = MB.Game; G.players[0].x = 640; window.__air = 0; const o = MB.Physics.stepCharacter; MB.Physics.stepCharacter = function (q) { const r = o.apply(this, arguments); if (q === MB.Game.players[0] && !q.onGround) window.__air++; return r; }; });
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight');
+    const walk = await st(p, () => ({ x: MB.Game.players[0].x, air: window.__air }));
+    ok('Walking over rolling hills stays grounded', walk.x > 760 && walk.air < 4, JSON.stringify(walk));
+    // Craters: a rocket into the ground lowers it
+    const before = await st(p, () => MB.World.colTop(300));
+    await st(p, () => { MB.Combat.explode(300, MB.World.colTop(300), MB.WEAPONS[0], 1, null, null, MB.Game); });
+    const after = await st(p, () => MB.World.colTop(300));
+    ok('Explosions blast craters into the ground', after > before + 15, `${before} -> ${after}`);
+    // Barrel chain reaction
+    const nb0 = await st(p, () => MB.World.barrels.length);
+    await st(p, () => { const br = MB.World.barrels[0]; MB.Combat.explode(br.x + 11, br.y - 5, MB.WEAPONS[0], 1, null, null, MB.Game); });
+    await p.waitForTimeout(600);
+    const nb1 = await st(p, () => MB.World.barrels.length);
+    ok('Explosive barrels chain-react (both barrels gone)', nb0 === 2 && nb1 === 0, `${nb0} -> ${nb1}`);
+    // Bounce pad
+    await st(p, () => { const G = MB.Game, q = G.players[0], sp = MB.World.springs[0]; q.x = sp.x + sp.w / 2 - q.w / 2; q.y = sp.y - q.h - 30; q.vy = 0; q.kvx = 0; window.__minY = 1e9; });
+    for (let i = 0; i < 20; i++) { await p.waitForTimeout(50); await st(p, () => { window.__minY = Math.min(window.__minY, MB.Game.players[0].y); }); }
+    const bounce = await st(p, () => ({ minY: window.__minY, spring: MB.World.springs[0].y }));
+    ok('Bounce pad launches fighters high', bounce.spring - bounce.minY > 200, JSON.stringify(bounce));
+    // Portals (islands): fighter and projectile teleport; guide matches the real shot through a portal
+    await st(p, () => { const setup = { mode: 'pvp', p1: { charId: 'milo', loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'islands', bestOf: 3, cpuLevel: 'normal' }; MB.Game.startMatch(setup); });
+    await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+    await st(p, () => { const q = MB.Game.players[0], pr = MB.World.portals[0]; q.x = pr.a.x - q.w / 2; q.y = pr.a.y - q.h / 2 + 30; q.vy = -3; });
+    await p.waitForTimeout(200);
+    const tp = await st(p, () => { const q = MB.Game.players[0], pr = MB.World.portals[0]; return { cx: q.x + q.w / 2, bx: pr.b.x }; });
+    ok('Portal teleports fighters to the other side', Math.abs(tp.cx - tp.bx) < 60, JSON.stringify(tp));
+    await p.waitForTimeout(1500);
+    let found = null;
+    for (let aim = 40; aim <= 88; aim += 1) {
+      found = await st(p, (aim) => { const G = MB.Game, a = G.players[0], pr = MB.World.portals[0]; G.turnTime = 15000; const pl = MB.World.solids.find(o => !o.col && !o.barrel && o.x < pr.a.x && o.x + o.w > pr.a.x); a.x = pl.x; a.y = pl.y - a.h; a.vy = 0; a.facing = 1; a.weaponIndex = 0; a.aim = aim; a.ammo[0] = 5; const sp = MB.Combat.spawnFor(a, MB.WEAPONS[0], aim, 1, 0); const b = Object.assign({ age: 0 }, sp); for (let i = 0; i < 600; i++) { const ev = MB.Physics.stepProjectile(b, MB.World.solids, []); if (ev && ev.type !== 'bounce') return b.teleported && ev.type !== 'out' ? aim : null; } return null; }, aim);
+      if (found) break;
+    }
+    if (found) {
+      await p.waitForTimeout(150);
+      const pred = await st(p, () => { const pr = MB.Combat.preview(MB.Game.players[0], MB.Game); return [pr.sim.end.x, pr.sim.end.y]; });
+      await st(p, () => { window.__explosions = []; });
+      await p.keyboard.press('Space');
+      await p.waitForFunction(() => window.__explosions.length > 0, null, { timeout: 8000 }).catch(() => {});
+      const ex = await st(p, () => window.__explosions[0]);
+      ok('Shots go through portals and the guide predicts it exactly', ex && Math.hypot(ex.x - pred[0], ex.y - pred[1]) < 0.5 && ex.x > 600, JSON.stringify({ pred, ex, aim: found }));
+    } else ok('Shots go through portals and the guide predicts it exactly', false, 'no aim reached the portal');
+    ok('No page errors (map features)', errs.length === 0, errs.join(' | '));
     await p.close();
   });
 

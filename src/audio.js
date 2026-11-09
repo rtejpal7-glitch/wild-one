@@ -107,6 +107,7 @@
     sting() { if (!gate('sting', 90)) return; tone(1200, 0.06, { type: 'square', to: 600, vol: 0.08 }); },
     boing(strength = 1) { if (!gate('boing', 60)) return; tone(220 + Math.random() * 120, 0.22, { type: 'sine', to: 720 + Math.random() * 300, vol: 0.18 * Math.max(0.5, strength) }); },
     frost() { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.08, delay: i * 0.04 })); noise(0.5, { freq: 6000, to: 2500, vol: 0.2, filter: 'highpass' }); },
+    portal() { tone(300, 0.35, { type: 'sine', to: 1200, vol: 0.14 }); tone(450, 0.3, { type: 'triangle', to: 1600, vol: 0.08, delay: 0.05 }); },
     ko() { tone(440, 0.6, { type: 'triangle', to: 110, vol: 0.18 }); }
   };
 

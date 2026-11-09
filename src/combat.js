@@ -5,6 +5,8 @@
   let projectiles = [];
   let bursts = [];
   let lastShotStats = null;
+  let pending = []; // delayed chain explosions (barrels)
+  const BARREL = { id: 'barrel', name: 'Barrel', type: 'rocket', radius: 68, damage: 30, color: '#ff7a1a', shake: 0.6 };
 
   function weaponOf(p) { return MB.WEAPONS[p.weaponIndex]; }
 
@@ -105,6 +107,11 @@
       bu.left--; bu.timer = bu.weapon.burstInterval - 1;
       if (bu.left <= 0) bursts.splice(i, 1);
     }
+    for (let i = pending.length - 1; i >= 0; i--) {
+      if (--pending[i].t > 0) continue;
+      const pb = pending.splice(i, 1)[0];
+      explode(pb.x, pb.y, BARREL, pb.owner, null, null, game);
+    }
     const solids = MB.World.solids;
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const b = projectiles[i];
@@ -174,6 +181,14 @@
       pl.onGround = false; pl.standingOn = null;
       if (cy < y && big) pl.vy -= 1;
     }
+    // Explosive barrels caught in the blast go off a moment later (chain reactions!).
+    const sol = MB.World.solids;
+    for (let i = sol.length - 1; i >= 0; i--) {
+      const br = sol[i];
+      if (!br.barrel || MB.Physics.blastFalloff(Math.max(weapon.radius, 18), x, y, br) <= 0) continue;
+      sol.splice(i, 1);
+      pending.push({ t: 9, x: br.x + br.w / 2, y: br.y + br.h / 2, owner: ownerId });
+    }
     if (direct) MB.FX.impactPuff(x, y);
     if (weapon.type === 'frost') MB.FX.frostBlast(x, y, weapon.radius);
     else MB.FX.explosion(x, y, weapon.radius, weapon, { debris: carved || y > MB.World.map.groundY - 12 ? MB.World.theme.debris : null, hitPlayer });
@@ -203,8 +218,8 @@
 
   MB.Combat = {
     fire, canFire, step, preview, resolve, spawnFor, applyDamage, explode,
-    idle() { return projectiles.length === 0 && bursts.length === 0; },
-    reset() { projectiles = []; bursts = []; MB.Hazards.reset(); },
+    idle() { return projectiles.length === 0 && bursts.length === 0 && pending.length === 0; },
+    reset() { projectiles = []; bursts = []; pending = []; MB.Hazards.reset(); },
     get projectiles() { return projectiles; }
   };
 })(window.MB);

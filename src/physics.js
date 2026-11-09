@@ -49,7 +49,7 @@
     if (!intent.jumpHeld && p.jumpedThisAir && !p.jumpCutDone && p.vy < -3) { p.vy *= P.jumpCut; p.jumpCutDone = true; }
 
     // --- drop through a floating platform (Down while standing on it)
-    if (intent.downPressed && grounded && p.standingOn && !p.standingOn.indestructible) {
+    if (intent.downPressed && grounded && p.standingOn && !p.standingOn.ground && !p.standingOn.barrel) {
       p.dropFrom = p.standingOn; p.dropTimer = 14; p.onGround = false; p.vy = Math.max(p.vy, 1.5);
     }
     if (p.dropTimer > 0) p.dropTimer--; else if (p.dropFrom && p.y > p.dropFrom.y + p.dropFrom.h) p.dropFrom = null;
@@ -98,6 +98,16 @@
         else if (m === pushDown) { p.y += pushDown; p.vy = Math.max(0, p.vy); }
         else if (m === pushL) p.x -= pushL; else p.x += pushR;
       }
+    }
+    // Walking down a slope: stick to the ground instead of hopping off every column.
+    if (!p.onGround && grounded && !ev.jumped && p.vy >= 0 && p.vy < 3 && !p.dropFrom) {
+      let best = null;
+      const bottom = p.y + p.h;
+      for (const s of world.solids) {
+        if (!(p.x + p.w > s.x + EPS && p.x < s.x + s.w - EPS)) continue;
+        if (s.y >= bottom - 0.5 && s.y - bottom <= 9 && (best === null || s.y < best.y)) best = s;
+      }
+      if (best) { p.y = best.y - p.h; p.vy = 0; p.onGround = true; p.standingOn = best; }
     }
     // Stay grounded when standing exactly on a surface (no flicker between states).
     if (!p.onGround && p.vy >= 0) {
@@ -154,7 +164,15 @@
         if (circleRect(b.x, b.y, b.r, t)) { event = { type: 'hit', target: t, x: b.x, y: b.y }; break; }
       }
       if (event) break;
+      if (!b.pcd && MB.World && MB.World.portals.length) {
+        for (const pr of MB.World.portals) {
+          const ina = Math.hypot(b.x - pr.a.x, b.y - pr.a.y) < pr.r, inb = !ina && Math.hypot(b.x - pr.b.x, b.y - pr.b.y) < pr.r;
+          if (ina || inb) { const to = ina ? pr.b : pr.a, from = ina ? pr.a : pr.b; b.x = to.x + (b.x - from.x); b.y = to.y + (b.y - from.y); b.pcd = 30; event = { type: 'portal', x: b.x, y: b.y }; break; }
+        }
+        if (event) { event = null; b.teleported = (b.teleported || 0) + 1; }
+      }
       for (const s of solids) {
+        if (b.x + b.r < s.x || b.x - b.r > s.x + s.w) continue;
         const c = circleRect(b.x, b.y, b.r, s);
         if (!c) continue;
         if (!b.bounce) { event = { type: 'impact', solid: s, x: b.x, y: b.y }; break; }
@@ -188,6 +206,7 @@
       }
     }
     b.age++;
+    if (b.pcd) b.pcd--;
     b.trail && b.trail.push(b.x, b.y);
     if (!event || event.type === 'bounce') {
       if (b.fuse && b.age >= b.fuse) return { type: 'fuse', x: b.x, y: b.y };

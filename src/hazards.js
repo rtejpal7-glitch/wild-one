@@ -59,14 +59,27 @@
 
   // ---------------------------------------------------------------- fire patches
   function addFire(x, y, weapon, ownerId, game) {
-    // Find the surface the fuel lands on (under the impact point).
-    const top = MB.Physics.surfaceBelow(x, y - 4, MB.World.solids);
-    if (top === null || top - y > 160) return; // splashed into the void
-    const solid = MB.World.solids.find(s => s.y === top && x >= s.x - 1 && x <= s.x + s.w + 1);
-    const half = weapon.patchW / 2;
-    const x0 = solid ? Math.max(solid.x, x - half) : x - half, x1 = solid ? Math.min(solid.x + solid.w, x + half) : x + half;
-    fires.push({ x: x0, w: Math.max(24, x1 - x0), y: top, turns: weapon.patchTurns, weapon, owner: ownerId, tick: {}, seed: Math.random() * 100, solid });
-    MB.FX.burst(x, top, { kind: 'fire', count: 22, colors: ['#ffe36e', '#ffb020', '#ff7a1a'], speed: 4, life: 30, size: 8, gravity: 0.05, angle: -Math.PI / 2, spread: 1.3 });
+    // Spread along the surface under the impact, following slopes; stop at gaps and walls.
+    const solidsNoBarrel = () => MB.World.solids.filter(o => !o.barrel);
+    const sol = solidsNoBarrel();
+    const top0 = MB.Physics.surfaceBelow(x, y - 6, sol);
+    if (top0 === null || top0 - y > 160) return; // splashed into the void
+    const pts = [[x, top0]];
+    for (const dir of [-1, 1]) {
+      let prev = top0;
+      for (let d = 6; d <= weapon.patchW / 2; d += 6) {
+        const xx = x + dir * d, t = MB.Physics.surfaceBelow(xx, prev - 12, sol);
+        if (t === null || Math.abs(t - prev) > 10) break;
+        prev = t; if (dir < 0) pts.unshift([xx, t]); else pts.push([xx, t]);
+      }
+    }
+    fires.push({ pts, x: pts[0][0], w: Math.max(12, pts[pts.length - 1][0] - pts[0][0]), y: top0, turns: weapon.patchTurns, weapon, owner: ownerId, tick: {}, seed: Math.random() * 100 });
+    MB.FX.burst(x, top0, { kind: 'fire', count: 22, colors: ['#ffe36e', '#ffb020', '#ff7a1a'], speed: 4, life: 30, size: 8, gravity: 0.05, angle: -Math.PI / 2, spread: 1.3 });
+  }
+  function fireTopAt(f, x) {
+    let best = null, bd = Infinity;
+    for (const [px, py] of f.pts) { const d = Math.abs(px - x); if (d < bd) { bd = d; best = py; } }
+    return bd <= 8 ? best : null;
   }
 
   // ---------------------------------------------------------------- swarms
@@ -93,15 +106,18 @@
     const live = game.phase !== 'roundOver' && game.phase !== 'matchOver' && game.phase !== 'intro';
     // Fire patches: contact damage + set on fire.
     for (const f of fires) {
-      if (f.solid && !MB.World.solids.includes(f.solid)) {
-        // The ground under the fire was blasted away: keep only what still has support.
-        const top = MB.Physics.surfaceBelow(f.x + f.w / 2, f.y - 4, MB.World.solids);
-        if (top === null || top !== f.y) { f.turns = 0; continue; }
+      // Drop flames whose ground was blasted away.
+      if (game.stepCount % 15 === 0) {
+        const sol = MB.World.solids;
+        f.pts = f.pts.filter(([px, py]) => MB.Physics.surfaceBelow(px, py - 4, sol) === py);
+        if (!f.pts.length) { f.turns = 0; continue; }
+        f.x = f.pts[0][0]; f.w = Math.max(12, f.pts[f.pts.length - 1][0] - f.x);
       }
       if (!live) continue;
       for (const p of game.players) {
         if (p.hp <= 0) continue;
-        const inside = p.x + p.w > f.x + 4 && p.x < f.x + f.w - 4 && p.y + p.h >= f.y - 6 && p.y + p.h <= f.y + 10;
+        const cx = p.x + p.w / 2, top = fireTopAt(f, Math.max(f.x, Math.min(f.x + f.w, cx)));
+        const inside = top !== null && p.x + p.w > f.x + 2 && p.x < f.x + f.w - 2 && p.y + p.h >= top - 6 && p.y + p.h <= top + 10;
         if (!inside) continue;
         f.tick[p.id] = (f.tick[p.id] || 0) - 1;
         if (f.tick[p.id] <= 0) { f.tick[p.id] = 24; hurt(p, f.weapon.contactDamage, f.owner, game, '#ff8a1f'); ignite(p, f.weapon, f.owner, game); }
@@ -140,20 +156,20 @@
     for (const f of fires) {
       ctx.save();
       // scorch + glow
-      ctx.fillStyle = 'rgba(40,20,10,.45)'; ctx.beginPath(); ctx.ellipse(f.x + f.w / 2, f.y + 2, f.w / 2 + 4, 4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,20,10,.5)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); f.pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py + 1) : ctx.moveTo(px, py + 1)); ctx.stroke();
       const g = ctx.createRadialGradient(f.x + f.w / 2, f.y, 4, f.x + f.w / 2, f.y, f.w * 0.7);
       g.addColorStop(0, 'rgba(255,170,60,.45)'); g.addColorStop(1, 'rgba(255,90,20,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(f.x - f.w * 0.2, f.y - f.w * 0.6, f.w * 1.4, f.w * 0.7); ctx.globalCompositeOperation = 'source-over';
       const n = Math.max(3, Math.round(f.w / 13)), fade = Math.min(1, f.turns / 2 + 0.35);
       for (let k = 0; k < n; k++) {
-        const fx = f.x + (k + 0.5) * f.w / n, ph = f.seed + k * 1.7;
+        const fx = f.x + (k + 0.5) * f.w / n, ph = f.seed + k * 1.7, fy = fireTopAt(f, fx) ?? f.y;
         const h = (22 + 10 * Math.sin(t * 7 + ph) + 6 * Math.sin(t * 13 + ph * 2)) * fade, w = f.w / n * 1.25;
         const sway = Math.sin(t * 5 + ph) * 3;
         for (const [col, sc] of [['rgba(255,70,20,.95)', 1], ['rgba(255,160,30,.95)', 0.7], ['rgba(255,245,170,.95)', 0.38]]) {
           ctx.fillStyle = col; ctx.beginPath();
-          ctx.moveTo(fx - w * sc / 2, f.y);
-          ctx.quadraticCurveTo(fx - w * sc / 2, f.y - h * sc * 0.6, fx + sway * sc, f.y - h * sc);
-          ctx.quadraticCurveTo(fx + w * sc / 2, f.y - h * sc * 0.6, fx + w * sc / 2, f.y);
+          ctx.moveTo(fx - w * sc / 2, fy);
+          ctx.quadraticCurveTo(fx - w * sc / 2, fy - h * sc * 0.6, fx + sway * sc, fy - h * sc);
+          ctx.quadraticCurveTo(fx + w * sc / 2, fy - h * sc * 0.6, fx + w * sc / 2, fy);
           ctx.closePath(); ctx.fill();
         }
       }
