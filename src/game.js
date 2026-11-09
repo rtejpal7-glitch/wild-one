@@ -243,7 +243,7 @@
   function humanIntent(p, edges) {
     const I = MB.Input;
     const down = I.isHeld('down');
-    const intent = { left: I.isHeld('left'), right: I.isHeld('right'), jumpPressed: edges.includes('jump'), jumpHeld: I.isHeld('jump'), down, downPressed: down && !p.prevDown, aimUp: I.isHeld('aimUp'), aimDown: I.isHeld('aimDown') };
+    const intent = { left: I.isHeld('left'), right: I.isHeld('right'), jumpPressed: edges.includes('jump'), jumpHeld: I.isHeld('jump'), down, downPressed: edges.includes('downPress') || (down && !p.prevDown), aimUp: I.isHeld('aimUp'), aimDown: I.isHeld('aimDown') };
     p.prevDown = down;
     return intent;
   }

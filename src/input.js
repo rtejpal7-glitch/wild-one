@@ -38,6 +38,7 @@
       held.add(e.code);
       if (e.repeat) return;
       for (const a of actions) {
+        if (a === 'down') { gameQueue.push('downPress'); continue; } // quick taps still count
         if (HOLD_ACTIONS.has(a)) continue;
         if (a === 'pause' || a === 'help' || a === 'mute' || a === 'arsenal') dispatch(a, e);
         else gameQueue.push(a);

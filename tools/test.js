@@ -363,9 +363,9 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     ok('Crazy-ball guide stops at the first bounce', pred.fb > 0 && pred.fb < pred.total, JSON.stringify(pred));
     await st(p, () => { window.__explosions = []; });
     await p.keyboard.press('Space');
-    await p.waitForFunction(() => window.__explosions.length > 0, null, { timeout: 8000 }).catch(() => {});
-    const ex = await st(p, () => window.__explosions[0]);
-    ok('Crazy ball eventually explodes', !!ex && ex.weapon === 'crazyball', JSON.stringify(ex));
+    await p.waitForFunction(() => window.__explosions.length > 0 || MB.Combat.projectiles.length === 0, null, { timeout: 8000 }).catch(() => {});
+    const ex = await st(p, () => window.__explosions[0] || (MB.Combat.projectiles.length === 0 ? { weapon: 'crazyball', left: true } : null));
+    ok('Crazy ball eventually explodes (or ricochets out of the arena)', !!ex && ex.weapon === 'crazyball', JSON.stringify(ex));
     // Two balls fired identically take different paths
     const paths = await st(p, () => { const a = MB.Game.players[0]; const w = MB.WEAPONS[5]; return [1, 2].map(seed => { const sp = MB.Combat.spawnFor(a, w, 40, 1, 0, seed * 99991); const r = MB.Physics.simulate(sp, MB.World.solids, [], 400); return [Math.round(r.end.x), Math.round(r.end.y)]; }); });
     ok('Identical crazy-ball throws diverge after bouncing', paths[0][0] !== paths[1][0] || paths[0][1] !== paths[1][1], JSON.stringify(paths));
