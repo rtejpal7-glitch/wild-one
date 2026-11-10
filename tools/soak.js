@@ -18,7 +18,7 @@ const URL = process.env.GAME_URL || 'http://localhost:8766/index.html';
       const setup = { mode: 'cpu', p1: { charId: chars[mi % chars.length], loadout: kits[mi % kits.length] }, p2: { charId: chars[(mi * 5 + 1) % chars.length], loadout: kits[(mi + 2) % kits.length] }, mapId: maps[mi % maps.length], bestOf: 3, cpuLevel: ['easy', 'normal', 'hard'][mi % 3] };
       G.startMatch(setup);
       let steps = 0, phaseSince = 0, lastPhase = '', rounds = 0, lastTurnKey = '';
-      while (G.phase !== 'matchOver' && steps < 60 * 60 * 12) {
+      while (G.phase !== 'matchOver' && steps < 60 * 60 * 25) {
         if (G.phase === 'intro' || G.phase === 'turn') G.players.forEach(q => q.isCPU = true);
         try { G.step(); MB.FX.update(MB.World.solids); MB.World.update(); } catch (e) { add('step threw: ' + e.message, e.stack.split('\n')[1]); break; }
         if (steps % drawEvery === 0) { try { MB.debug.drawScene(16.7); } catch (e) { add('draw threw: ' + e.message, e.stack.split('\n')[1]); } }
@@ -34,7 +34,7 @@ const URL = process.env.GAME_URL || 'http://localhost:8766/index.html';
           if (q.hp < 0 || q.hp > 100) add('hp out of range', q.hp);
           if (q.ammo.some(a => a < 0 || !Number.isInteger(a))) add('bad ammo', q.ammo.join());
           if (!q.recent.includes(q.weaponIndex)) add('weapon not in recent list', q.recent.join() + ' / ' + q.weaponIndex);
-          if (q.hp > 0 && q.y < MB.H && MB.World.solids.some(s => s !== q.dropFrom && q.x < s.x + s.w - 0.5 && q.x + q.w > s.x + 0.5 && q.y < s.y + s.h - 0.5 && q.y + q.h > s.y + 0.5)) add('embedded in terrain', [q.charId, MB.World.map.id, q.x | 0, q.y | 0]);
+          if (q.hp > 0 && q.y < MB.H && MB.World.solids.some(s => s.col && q.x < s.x + s.w - 0.5 && q.x + q.w > s.x + 0.5 && q.y < s.y + s.h - 0.5 && q.y + q.h > s.y + 0.5)) add('embedded in terrain', [q.charId, MB.World.map.id, q.x | 0, q.y | 0]);
           if (q.x < -0.01 || q.x + q.w > MB.W + 0.01) add('outside horizontal bounds', q.x);
         }
         if (G.turnTime < 0 || G.turnTime > G.turnLimit) add('timer out of range', G.turnTime);

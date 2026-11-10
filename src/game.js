@@ -54,7 +54,7 @@
     G.firstTurnOfRound = G.round % 2 === 1 ? 1 : 2;
     G.activeId = G.firstTurnOfRound;
     G.turnTime = G.turnLimit = MB.TURN_DURATION;
-    G.roundResult = null; G.dryTurns = 0; G.phase = 'intro'; G.phaseTime = 0; G.paused = false;
+    G.roundResult = null; G.dryTurns = 0; G.turnCount = 0; G.phase = 'intro'; G.phaseTime = 0; G.paused = false;
     G.banner = { text: 'ROUND ' + G.round, sub: 'Best of ' + s.bestOf, t: 0, life: 1500, big: true };
     MB.Input.clear();
     MB.Audio.play('roundStart');
@@ -94,7 +94,12 @@
     G.banner = turnBanner(p, reason === 'timeout');
     MB.Input.clear();
     MB.Audio.play('turn');
+    // Wind changes every turn (map-specific strength) and bends every shot.
+    const wmax = MB.World.map.wind || 0;
+    G.turnCount = (G.turnCount || 0) + 1;
+    MB.World.wind = wmax ? Math.round((Math.random() * 2 - 1) * 10) / 10 * wmax : 0;
     MB.Hazards.onTurnStart(p, G);
+    if (MB.World.map.meteors && G.turnCount > 1 && G.turnCount % 2 === 0) MB.Hazards.meteorShower(G, MB.World.map.meteors);
     if (G.phase !== 'turn') return; // burning KO'd the fighter
     if (totalAmmo(p) === 0) { p.notice = 'NO AMMO — GRAB A CRATE!'; p.noticeTimer = 2000; }
     if (p.isCPU && MB.AI) MB.AI.beginTurn(p, G);
@@ -139,7 +144,7 @@
     if (G.pickups.length >= 3) return;
     for (let tries = 0; tries < 12; tries++) {
       const x = 30 + Math.random() * (MB.W - 84);
-      const topY = MB.Physics.surfaceBelow(x + 12, 0, MB.World.solids.filter(o => !o.barrel));
+      const topY = MB.Physics.surfaceBelow(x + 12, 0, MB.World.solids.filter(o => !o.barrel && !o.mover));
       if (topY === null || topY > MB.World.map.groundY + 40) continue;
       const s = { y: topY };
       if (G.players.some(p => Math.abs(p.x + p.w / 2 - x) < 50 && Math.abs(p.y + p.h - s.y) < 40)) continue;
@@ -243,7 +248,8 @@
   function humanIntent(p, edges) {
     const I = MB.Input;
     const down = I.isHeld('down');
-    const intent = { left: I.isHeld('left'), right: I.isHeld('right'), jumpPressed: edges.includes('jump'), jumpHeld: I.isHeld('jump'), down, downPressed: edges.includes('downPress') || (down && !p.prevDown), aimUp: I.isHeld('aimUp'), aimDown: I.isHeld('aimDown') };
+    const onGroundProper = p.onGround && p.standingOn && p.standingOn.ground;
+    const intent = { left: I.isHeld('left'), right: I.isHeld('right'), jumpPressed: edges.includes('jump'), jumpHeld: I.isHeld('jump'), down, downPressed: edges.includes('downPress') || (down && !p.prevDown), crouch: down && onGroundProper, aimUp: I.isHeld('aimUp'), aimDown: I.isHeld('aimDown') };
     p.prevDown = down;
     return intent;
   }
@@ -287,6 +293,7 @@
       p.flash = Math.max(0, p.flash - S / 160);
       p.invuln = Math.max(0, p.invuln - S);
       const wasGround = p.onGround;
+      if (p.onGround && p.standingOn && p.standingOn.mover) { p.x = Math.max(0, Math.min(MB.W - p.w, p.x + p.standingOn.vxm)); p.y += p.standingOn.vym; }
       const ev = MB.Physics.stepCharacter(p, p.hp > 0 ? intent : NO_INTENT, world);
       mapFeatures(p);
       if (ev.jumped) { MB.Audio.play('jump'); MB.FX.dust(p.x + p.w / 2, p.y + p.h, 0.6); }

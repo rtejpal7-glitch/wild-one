@@ -6,10 +6,26 @@
 (function (MB) {
   'use strict';
   const TAU = Math.PI * 2;
-  let fires = [], swarms = [];
+  let fires = [], swarms = [], warnings = [];
+  const METEOR = { id: 'meteor', name: 'Meteor', type: 'rocket', radius: 52, damage: 22, color: '#ff7a1f', shake: 0.5 };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  function reset() { fires = []; swarms = []; }
+  function reset() { fires = []; swarms = []; warnings = []; }
+
+  // Volcano: lava rocks fall at random spots after a short warning marker.
+  function meteorShower(game, n) {
+    for (let k = 0; k < n; k++) {
+      for (let tries = 0; tries < 10; tries++) {
+        const x = 40 + Math.random() * (MB.W - 80);
+        const top = MB.Physics.surfaceBelow(x, 0, MB.World.solids.filter(o => !o.mover));
+        if (top === null || top > MB.World.map.groundY + 60) continue;
+        warnings.push({ x, y: top, t: 100 + k * 55, max: 100 + k * 55 });
+        break;
+      }
+    }
+    MB.FX.floatText(MB.W / 2, 262, 'METEOR SHOWER!', '#ff8a1f', 22);
+    MB.Audio.play('ignite');
+  }
 
   function status(p) { return p.status || (p.status = { burn: 0, frozen: 0 }); }
 
@@ -103,6 +119,12 @@
 
   function step(game) {
     const S = MB.STEP_MS;
+    for (let i = warnings.length - 1; i >= 0; i--) {
+      const w = warnings[i];
+      if (--w.t > 0) continue;
+      warnings.splice(i, 1);
+      MB.Combat.addRaw({ x: w.x - 40, y: -30, vx: 1.2, vy: 4, gravity: 0.22, r: 8, kind: 'meteor', weapon: METEOR, owner: 0, age: 0, windK: 0, fuse: 0, bounce: 0, friction: 0, chaos: 0, rs: 1 });
+    }
     const live = game.phase !== 'roundOver' && game.phase !== 'matchOver' && game.phase !== 'intro';
     // Fire patches: contact damage + set on fire.
     for (const f of fires) {
@@ -181,6 +203,18 @@
       ctx.fillStyle = '#ffd34d'; ctx.fillText(String(f.turns), f.x + f.w / 2, f.y + 15.5); ctx.restore();
     }
   }
+  function drawWarnings(ctx) {
+    const t = performance.now() / 1000;
+    for (const w of warnings) {
+      const k = 1 - w.t / w.max, pulse = 0.5 + 0.5 * Math.sin(t * 12);
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.4 * pulse; ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(w.x, w.y, 42, 9, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,90,31,' + (0.12 + 0.2 * k) + ')'; ctx.beginPath(); ctx.ellipse(w.x, w.y, 42 * k, 9 * k, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1; ctx.font = '900 16px "Lilita One", "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#13213a';
+      ctx.strokeText('!', w.x, w.y - 16); ctx.fillStyle = '#ffd34d'; ctx.fillText('!', w.x, w.y - 16);
+      ctx.restore();
+    }
+  }
   function drawSwarms(ctx) {
     const t = performance.now() / 1000;
     for (const sw of swarms) {
@@ -216,7 +250,7 @@
   }
 
   MB.Hazards = {
-    reset, ignite, freeze, onTurnStart, addFire, addSwarm, step, drawFires, drawSwarms, drawStatus,
-    get fires() { return fires; }, get swarms() { return swarms; }
+    reset, ignite, freeze, onTurnStart, meteorShower, drawWarnings, addFire, addSwarm, step, drawFires, drawSwarms, drawStatus,
+    get fires() { return fires; }, get swarms() { return swarms; }, get warnings() { return warnings; }
   };
 })(window.MB);

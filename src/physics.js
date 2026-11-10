@@ -3,6 +3,10 @@
 (function (MB) {
   'use strict';
   const EPS = 0.01;
+  const CROUCH_DROP = 22; // px the hitbox loses when fully crouched
+  // Only the ground blocks movement sideways; floating platforms, movers and barrels are one-way
+  // (pass through from below / the sides, land on top). Projectiles still hit everything.
+  const blocks = (s) => !!s.col;
 
   const P = {
     maxRun: 3.5, groundAccel: 0.6, groundDecel: 0.7, airAccel: 0.38, airDecel: 0.06,
@@ -26,7 +30,13 @@
     if (intent.left) dir -= 1;
     if (intent.right) dir += 1;
     if (dir !== 0) p.facing = dir;
-    const target = dir * P.maxRun * (p.speedMul || 1);
+    // --- crouch: hold Down on solid ground. Feet stay planted; the hitbox shrinks.
+    const wantCrouch = !!intent.crouch && grounded;
+    p.crouchAmt = Math.max(0, Math.min(1, (p.crouchAmt || 0) + (wantCrouch ? 0.25 : -0.25)));
+    const baseH = p.baseH || (p.baseH = p.h);
+    const newH = baseH - CROUCH_DROP * p.crouchAmt;
+    if (newH !== p.h) { p.y += p.h - newH; p.h = newH; }
+    const target = dir * P.maxRun * (p.speedMul || 1) * (1 - 0.6 * p.crouchAmt);
     const accel = grounded ? P.groundAccel * Math.max(0.3, fr) : P.airAccel;
     const decel = grounded ? P.groundDecel * fr : P.airDecel;
     let rate = decel;
@@ -49,7 +59,7 @@
     if (!intent.jumpHeld && p.jumpedThisAir && !p.jumpCutDone && p.vy < -3) { p.vy *= P.jumpCut; p.jumpCutDone = true; }
 
     // --- drop through a floating platform (Down while standing on it)
-    if (intent.downPressed && grounded && p.standingOn && !p.standingOn.ground && !p.standingOn.barrel) {
+    if (intent.downPressed && grounded && p.standingOn && !p.standingOn.ground) {
       p.dropFrom = p.standingOn; p.dropTimer = 14; p.onGround = false; p.vy = Math.max(p.vy, 1.5);
     }
     if (p.dropTimer > 0) p.dropTimer--; else if (p.dropFrom && p.y > p.dropFrom.y + p.dropFrom.h) p.dropFrom = null;
@@ -60,7 +70,7 @@
     if (p.x < 0) { p.x = 0; p.kvx = Math.abs(p.kvx) * 0.3; if (p.vx < 0) p.vx = 0; }
     if (p.x + p.w > MB.W) { p.x = MB.W - p.w; p.kvx = -Math.abs(p.kvx) * 0.3; if (p.vx > 0) p.vx = 0; }
     for (const s of world.solids) {
-      if (s === p.dropFrom) continue;
+      if (s === p.dropFrom || !blocks(s)) continue;
       if (!overlapsStrict(p, s)) continue;
       // Small ledge: step up instead of stopping (keeps movement smooth on fragments).
       const stepUp = (p.y + p.h) - s.y;
@@ -79,18 +89,18 @@
     for (const s of world.solids) {
       if (s === p.dropFrom) continue;
       if (!(p.x + p.w > s.x + EPS && p.x < s.x + s.w - EPS)) continue;
-      if (p.vy >= 0 && oldBottom <= s.y + 0.6 && p.y + p.h >= s.y) {
+      if (p.vy >= 0 && oldBottom <= s.y + 0.6 + Math.abs(s.vym || 0) && p.y + p.h >= s.y) {
         ev.landSpeed = p.vy;
         p.y = s.y - p.h; p.vy = 0; p.onGround = true; p.standingOn = s; p.jumpedThisAir = false;
         if (!grounded) ev.landed = true;
-      } else if (p.vy < 0 && oldTop >= s.y + s.h - 0.6 && p.y <= s.y + s.h) {
+      } else if (blocks(s) && p.vy < 0 && oldTop >= s.y + s.h - 0.6 && p.y <= s.y + s.h) {
         p.y = s.y + s.h; p.vy = 0.5; ev.bonked = true;
       }
     }
     // --- final depenetration so a character can never stay embedded in terrain
     for (let pass = 0; pass < 2; pass++) {
       for (const s of world.solids) {
-        if (s === p.dropFrom || !overlapsStrict(p, s)) continue;
+        if (s === p.dropFrom || !blocks(s) || !overlapsStrict(p, s)) continue;
         const pushUp = (p.y + p.h) - s.y, pushDown = (s.y + s.h) - p.y;
         const pushL = (p.x + p.w) - s.x, pushR = (s.x + s.w) - p.x;
         const m = Math.min(pushUp, pushDown, pushL, pushR);
@@ -120,7 +130,7 @@
 
   function blockedAt(p, y, world) {
     const r = { x: p.x, y, w: p.w, h: p.h };
-    return world.solids.some(s => overlapsStrict(r, s));
+    return world.solids.some(s => blocks(s) && overlapsStrict(r, s));
   }
   function supportAt(p, world) {
     const bottom = p.y + p.h;
@@ -155,6 +165,7 @@
     const speed = Math.hypot(b.vx, b.vy + b.gravity);
     const sub = Math.max(1, Math.ceil(speed / 5));
     b.vy += b.gravity;
+    if (MB.World && MB.World.wind) b.vx += MB.World.wind * (b.windK === undefined ? 1 : b.windK);
     let event = null;
     for (let i = 0; i < sub && !event; i++) {
       const px = b.x, py = b.y;
@@ -221,16 +232,23 @@
   function simulate(spawn, solids, targets, maxSteps = 600) {
     const b = Object.assign({ age: 0 }, spawn);
     const pts = [b.x, b.y];
-    const bounces = [];
+    const movers = MB.World && MB.World.hasMovers && MB.World.hasMovers();
+    const t0 = movers ? MB.World.time : 0;
+    try {
+    const bounces = [], breaks = [];
     let firstBounce = -1;
     for (let i = 0; i < maxSteps; i++) {
+      if (movers) MB.World.setMoverTime(t0 + i);
+      const tp = b.teleported || 0;
       const ev = stepProjectile(b, solids, targets);
+      if ((b.teleported || 0) !== tp) breaks.push(pts.length); // path jumps through a portal here
       pts.push(b.x, b.y);
       if (!ev) continue;
       if (ev.type === 'bounce') { if (!bounces.length) firstBounce = pts.length; bounces.push(ev.x, ev.y); continue; }
-      return { pts, bounces, end: ev, steps: i + 1, firstBounce };
+      return { pts, bounces, end: ev, steps: i + 1, firstBounce, breaks };
     }
-    return { pts, bounces, end: { type: 'timeout', x: b.x, y: b.y }, steps: maxSteps, firstBounce };
+    return { pts, bounces, end: { type: 'timeout', x: b.x, y: b.y }, steps: maxSteps, firstBounce, breaks };
+    } finally { if (movers) MB.World.setMoverTime(t0); }
   }
 
   // Blast damage falls off with distance from the blast to the nearest point of the hitbox.

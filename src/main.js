@@ -101,7 +101,14 @@
 
   function drawProjectile(b) {
     ctx.save(); ctx.translate(b.x, b.y);
-    if (b.kind === 'rocket') {
+    if (b.kind === 'meteor') {
+      ctx.rotate(performance.now() / 120);
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 16); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#4a3236'; ctx.strokeStyle = '#1a0c0e'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(-3, -8); ctx.lineTo(6, -6); ctx.lineTo(9, 2); ctx.lineTo(3, 8); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ff7a1f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-4, -1); ctx.lineTo(1, 2); ctx.lineTo(5, -2); ctx.stroke();
+    } else if (b.kind === 'rocket') {
       ctx.rotate(Math.atan2(b.vy, b.vx));
       ctx.lineJoin = 'round'; ctx.strokeStyle = '#13213a'; ctx.lineWidth = 1.8;
       ctx.fillStyle = '#e94b3c'; ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(-12, -7); ctx.lineTo(-5, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -156,6 +163,7 @@
     MB.World.drawProps(ctx);
     for (const it of G.pickups) drawPickup(it);
     MB.Hazards.drawFires(ctx);
+    MB.Hazards.drawWarnings(ctx);
     for (const p of G.players) contactShadow(p);
     // Inactive player first, so the active fighter is always on top.
     const order = G.players.slice().sort((a, b) => (a.id === G.activeId) - (b.id === G.activeId));

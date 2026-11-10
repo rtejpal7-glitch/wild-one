@@ -54,10 +54,13 @@
   }
 
   // World-space muzzle used by gameplay (no animation offsets, so it is deterministic).
+  // Crouching squashes the whole drawing about the feet; gameplay uses the same factors.
+  function crouchScale(p) { const k = p.crouchAmt || 0; return [1 + 0.08 * k, 1 - 0.3 * k]; }
   function muzzleWorld(p, weapon, aimDeg, facing) {
     const c = MB.CHARACTERS[p.charId];
     const s = solveHold(c, weapon, -aimDeg * Math.PI / 180, 0);
-    return { x: p.x + p.w / 2 + facing * s.muzzle[0], y: p.y + p.h + s.muzzle[1] };
+    const [kx, ky] = crouchScale(p);
+    return { x: p.x + p.w / 2 + facing * s.muzzle[0] * kx, y: p.y + p.h + s.muzzle[1] * ky };
   }
 
   // ------------------------------------------------------------------ animation
@@ -298,6 +301,7 @@
     }
     if (a.tumble) { ctx.translate(0, -p.h / 2); ctx.rotate(a.tumble); ctx.translate(0, p.h / 2); }
     ctx.scale(p.facing * turnSx, 1);
+    if (p.crouchAmt) { const [kx, ky] = crouchScale(p); ctx.scale(kx, ky); legB.r += 0.55 * p.crouchAmt; legF.r -= 0.45 * p.crouchAmt; }
     if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
 
     // Lower body (legs, tail) is not affected by upper-body lean.
@@ -418,5 +422,5 @@
     ctx.restore();
   }
 
-  MB.Rig = { solveHold, muzzleWorld, animate, onFire, onLand, onHurt, drawCharacter, drawFlash, drawPortrait, conv };
+  MB.Rig = { solveHold, muzzleWorld, crouchScale, animate, onFire, onLand, onHurt, drawCharacter, drawFlash, drawPortrait, conv };
 })(window.MB);

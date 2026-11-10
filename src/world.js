@@ -46,7 +46,8 @@
   const caches = {};
   let cacheScale = 0;
   let clouds = [], ambient = [], time = 0;
-  let springs = [], portals = [], groundDirty = true;
+  let springs = [], portals = [], groundDirty = true, wind = 0;
+  const moverSprites = new WeakMap();
 
   // Deterministic hash noise so decoration stays put when platforms are carved.
   function hash(n) { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
@@ -55,7 +56,12 @@
     map = def; theme = THEMES[def.theme];
     solids = [];
     buildGround(def);
-    def.platforms.forEach((p, i) => solids.push({ x: p.x, y: p.y, w: p.w, h: 18, ox: p.x, ow: p.w, id: i, cutL: false, cutR: false }));
+    def.platforms.forEach((p, i) => {
+      const pl = { x: p.x, y: p.y, w: p.w, h: 18, ox: p.x, ow: p.w, id: i, cutL: false, cutR: false };
+      if (p.move) Object.assign(pl, { mover: true, bx: p.x, by: p.y, obx: p.x, mdx: p.move.dx || 0, mdy: p.move.dy || 0, mper: Math.round((p.move.period || 6) * 60), mph: p.move.phase || 0, vxm: 0, vym: 0, style: p.move.style || '' });
+      solids.push(pl);
+    });
+    wind = 0;
     const props = def.props || {};
     (props.barrels || []).forEach((x, i) => { const top = colTop(x) ?? def.groundY; solids.push({ x: x - 11, y: top - 26, w: 22, h: 26, barrel: true, vy: 0, id: 'b' + i }); });
     springs = (props.springs || []).map(x => ({ x: x - 16, w: 32, y: Math.min(...[-16, -8, 0, 8, 16].map(d => colTop(x + d) ?? def.groundY)), squash: 0, vy: 0 }));
@@ -125,8 +131,9 @@
       if (cr - cl < 6) continue;
       solids.splice(i, 1);
       const lw = cl - s.x, rw = s.x + s.w - cr;
-      if (lw >= 20) solids.push(Object.assign({}, s, { w: lw, cutR: true }));
-      if (rw >= 20) solids.push(Object.assign({}, s, { x: cr, w: rw, cutL: true }));
+      const off = s.mover ? s.x - s.bx : 0;
+      if (lw >= 20) solids.push(Object.assign({}, s, { w: lw, cutR: true }, s.mover ? { bx: s.x - off } : {}));
+      if (rw >= 20) solids.push(Object.assign({}, s, { x: cr, w: rw, cutL: true }, s.mover ? { bx: cr - off } : {}));
       carved = true;
     }
     if (carved) platformDirty = true;
@@ -562,9 +569,9 @@
     return 12 + bump * (24 + Math.min(14, s.ow * 0.06)) + (hash(Math.floor(xa / 9) + s.id * 50) - 0.5) * 5 * bump;
   }
 
-  function drawPlatformsStatic(c) {
-    for (const s of solids) {
-      if (s.indestructible || s.col || s.barrel) continue;
+  function drawPlatformsStatic(c, list) {
+    for (const s of (list || solids)) {
+      if (s.indestructible || s.col || s.barrel || (!list && s.mover)) continue;
       const x = s.x, y = s.y, w = s.w, top = 10;
       // Soft cast shadow on the background, then the rocky underside.
       c.fillStyle = 'rgba(30,50,40,.13)';
@@ -635,8 +642,9 @@
   // ------------------------------------------------------------ dynamic layers
   function update() {
     time++;
+    updateMovers();
     updateProps();
-    for (const cl of clouds) { cl.x += cl.v; if (cl.x > W + 140) { cl.x = -160; cl.y = 40 + Math.random() * 170; } }
+    for (const cl of clouds) { cl.x += cl.v + wind * 25; if (cl.x < -170) cl.x = W + 130; if (cl.x > W + 140) { cl.x = -160; cl.y = 40 + Math.random() * 170; } }
     for (let i = 0; i < ambient.length; i++) {
       const a = ambient[i]; a.t += 0.05;
       if (theme.ambient === 'snow') { a.y += 0.5 * a.s + 0.25; a.x += Math.sin(a.t) * 0.35 + 0.15; if (a.y > H) ambient[i] = newAmbient(false); }
@@ -688,6 +696,7 @@
     ensureCaches();
     drawWater(ctx, false);
     ctx.drawImage(caches.platforms, 0, 0, W, H); // ground + platforms in one cached layer
+    drawMovers(ctx);
     // Swaying tall tufts on ground and platforms (animated, so drawn per frame).
     const sw = time / 60;
     ctx.lineCap = 'round';
@@ -710,6 +719,75 @@
       }
     }
   }
+  // ------------------------------------------------------------ moving platforms
+  // Positions are a pure function of world time, so the aiming guide can predict them.
+  function moverOffset(m, t) { const a = (t / m.mper) * Math.PI * 2 + m.mph; return [m.mdx * Math.sin(a), m.mdy * Math.sin(a)]; }
+  function placeMover(m, t) { const [ox, oy] = moverOffset(m, t); m.x = m.bx + ox; m.y = m.by + oy; m.ox = m.obx + ox; }
+  function updateMovers() {
+    for (const m of solids) {
+      if (!m.mover) continue;
+      const px = m.x, py = m.y;
+      placeMover(m, time);
+      m.vxm = m.x - px; m.vym = m.y - py;
+    }
+  }
+  function setMoverTime(t) { for (const m of solids) if (m.mover) placeMover(m, t); }
+  function hasMovers() { for (const m of solids) if (m.mover) return true; return false; }
+  function drawMovers(ctx) {
+    const sc = MB.view.scale;
+    for (const m of solids) {
+      if (!m.mover) continue;
+      let spr = moverSprites.get(m);
+      if (!spr || spr.sc !== sc) {
+        const c = document.createElement('canvas'), lw = m.w + 40, lh = 110;
+        c.width = Math.ceil(lw * sc); c.height = Math.ceil(lh * sc);
+        const cx = c.getContext('2d');
+        cx.setTransform(sc, 0, 0, sc, -(m.bx - 20) * sc, -(m.by - 30) * sc);
+        drawPlatformsStatic(cx, [Object.assign({}, m, { x: m.bx, y: m.by, ox: m.obx })]);
+        spr = { c, sc, lw, lh }; moverSprites.set(m, spr);
+      }
+      const ox = m.x - m.bx, oy = m.y - m.by, t = time / 60;
+      // Rig: what holds the platform up (balloons, vines, chains, raft floats).
+      ctx.save(); ctx.lineCap = 'round';
+      if (m.style === 'balloon') {
+        [[0.25, '#ff5a6e'], [0.55, '#ffd23f'], [0.8, '#39b6ff']].forEach(([f, col], k) => {
+          const bx = m.x + m.w * f, by = m.y - 58 - k % 2 * 10 + Math.sin(t * 2 + k) * 3;
+          ctx.strokeStyle = 'rgba(40,40,60,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.x + m.w * f, m.y + 2); ctx.quadraticCurveTo(bx + 4, by + 30, bx, by + 14); ctx.stroke();
+          ctx.fillStyle = col; ctx.strokeStyle = '#13213a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(bx, by, 11, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(bx - 4, by - 5, 3, 4.5, -0.4, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (m.style === 'vine' || m.style === 'chain') {
+        for (const f of [0.15, 0.85]) {
+          const x = m.x + m.w * f;
+          if (m.style === 'vine') { ctx.strokeStyle = '#2e7d22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, -10); for (let y = 0; y < m.y; y += 20) ctx.lineTo(x + Math.sin(y * 0.08 + t) * 2, y); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.fillStyle = '#4fae2c'; for (let y = 20; y < m.y; y += 34) { ctx.beginPath(); ctx.ellipse(x + 5, y, 5, 2.4, 0.5, 0, Math.PI * 2); ctx.fill(); } }
+          else { ctx.strokeStyle = '#5a5458'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.setLineDash([]); }
+        }
+      } else if (m.style === 'raft') {
+        ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(m.x + m.w * (0.2 + k * 0.3), m.y + 40 + Math.sin(t * 3 + k) * 2, 12, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.restore();
+      if (m.style === 'raft') {
+        // Wooden log raft bobbing on the waves
+        const bob = Math.sin(t * 3 + m.bx) * 1.2;
+        ctx.save(); ctx.translate(0, bob);
+        const n = Math.max(3, Math.round(m.w / 14)), lw = m.w / n;
+        for (let k = 0; k < n; k++) {
+          const g = ctx.createLinearGradient(0, m.y, 0, m.y + 14); g.addColorStop(0, '#c8955a'); g.addColorStop(1, '#7a4f2a');
+          ctx.fillStyle = g; ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(m.x + k * lw + 0.5, m.y, lw - 1, 14, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e3b57a'; ctx.beginPath(); ctx.ellipse(m.x + k * lw + lw / 2, m.y + 3, lw * 0.3, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; for (const f of [0.18, 0.82]) { ctx.beginPath(); ctx.moveTo(m.x + m.w * f, m.y - 1); ctx.lineTo(m.x + m.w * f, m.y + 15); ctx.stroke(); }
+        ctx.restore();
+      } else ctx.drawImage(spr.c, m.bx - 20 + ox, m.by - 30 + oy, spr.lw, spr.lh);
+      // Direction hint arrows at the ends of the path
+      ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff';
+      if (m.mdx) for (const d of [-1, 1]) { const ex = m.bx + m.w / 2 + d * (m.mdx + m.w / 2 + 10), ey = m.by + 8; ctx.beginPath(); ctx.moveTo(ex + d * 7, ey); ctx.lineTo(ex, ey - 5); ctx.lineTo(ex, ey + 5); ctx.closePath(); ctx.fill(); }
+      if (m.mdy) for (const d of [-1, 1]) { const ex = m.bx + m.w + 12, ey = m.by + 8 + d * m.mdy; ctx.beginPath(); ctx.moveTo(ex, ey + d * 7); ctx.lineTo(ex - 5, ey); ctx.lineTo(ex + 5, ey); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+
   // ------------------------------------------------------------ props
   function updateProps() {
     // Barrels and bounce pads settle onto whatever is below them (craters, broken platforms).
@@ -808,7 +886,7 @@
     MB.view.scale = s;
     c.setTransform(s, 0, 0, s, 0, 0);
     cacheScale = s;
-    drawBack(c, { x: 0, y: 0 }); drawTerrain(c); drawProps(c); drawFront(c);
+    setMoverTime(0); drawBack(c, { x: 0, y: 0 }); drawTerrain(c); drawProps(c); drawFront(c);
     MB.view.scale = savedScale;
     map = saved.map; theme = saved.theme; solids = saved.solids; clouds = saved.clouds; ambient = saved.ambient; springs = saved.springs; portals = saved.portals; groundDirty = true;
     for (const k in caches) delete caches[k];
@@ -819,6 +897,8 @@
   MB.World = {
     load, carve, spawnPoint, respawnPoint, update, drawBack, drawTerrain, drawProps, drawFront, renderThumb, colTop,
     get springs() { return springs; }, get portals() { return portals; },
+    get time() { return time; }, setMoverTime, hasMovers,
+    get wind() { return wind; }, set wind(v) { wind = v; },
     get barrels() { return solids.filter(o => o.barrel); },
     get solids() { return solids; },
     get map() { return map; },

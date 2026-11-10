@@ -277,9 +277,10 @@
     ctx.save();
     ctx.setLineDash([5, 7]); ctx.lineDashOffset = -performance.now() / 40;
     ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(19,33,58,.35)';
-    ctx.beginPath(); ctx.moveTo(pts[0], pts[1] + 1.5); for (let i = 2; i < maxN; i += 2) ctx.lineTo(pts[i], pts[i + 1] + 1.5); ctx.stroke();
+    const brk = new Set(pr.sim.breaks || []);
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1] + 1.5); for (let i = 2; i < maxN; i += 2) { if (brk.has(i)) ctx.moveTo(pts[i], pts[i + 1] + 1.5); else ctx.lineTo(pts[i], pts[i + 1] + 1.5); } ctx.stroke();
     ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.9;
-    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < maxN; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < maxN; i += 2) { if (brk.has(i)) ctx.moveTo(pts[i], pts[i + 1]); else ctx.lineTo(pts[i], pts[i + 1]); } ctx.stroke();
     ctx.setLineDash([]);
     if (crazy) {
       // Unpredictable after the first bounce: show a wobbling question mark.
@@ -338,8 +339,29 @@
     ctx.restore();
   }
 
+  // Wind pill under the round medallion: arrows show direction and strength.
+  function windHud(ctx, G) {
+    const max = MB.World.map && MB.World.map.wind;
+    if (!max) return;
+    const w = MB.World.wind, n = Math.round(Math.abs(w) / max * 3), x = W / 2, y = 157;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    rr(ctx, x - 52, y - 10, 104, 20, 10); ctx.fillStyle = 'rgba(14,26,48,.82)'; ctx.fill(); ctx.strokeStyle = '#3b5684'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.font = '900 10px ' + FONT; ctx.fillStyle = '#a9bdd8'; ctx.fillText('WIND', x - 30, y + 1);
+    const col = n >= 3 ? '#ff8a5c' : n === 2 ? '#ffd34d' : '#7de3ff';
+    if (n === 0) { ctx.fillStyle = '#e6f6ff'; ctx.fillText('CALM', x + 14, y + 1); }
+    else {
+      const dir = Math.sign(w), t = performance.now() / 300;
+      for (let i = 0; i < n; i++) {
+        const ax = x + 2 + i * 13 * dir + (dir < 0 ? 26 : 0) + Math.sin(t + i) * 1.2;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ax + dir * 6, y); ctx.lineTo(ax - dir * 2, y - 6); ctx.lineTo(ax - dir * 2, y + 6); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
   function draw(ctx, G) {
     if (G.mode === 'demo') return;
+    windHud(ctx, G);
     healthPanel(ctx, 14, 12, G.players[0], false, G);
     healthPanel(ctx, W - 300, 12, G.players[1], true, G);
     deck(ctx, G.players[0], G); deck(ctx, G.players[1], G);

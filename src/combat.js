@@ -19,6 +19,7 @@
       gravity: weapon.gravity, r: weapon.projectileR, kind: weapon.type,
       fuse: weapon.fuse ? Math.round(weapon.fuse / MB.STEP_MS) : 0,
       bounce: weapon.bounce || 0, friction: weapon.friction || 0, chaos: weapon.chaos || 0,
+      windK: weapon.windK !== undefined ? weapon.windK : (weapon.type === 'burst' ? 0.2 : weapon.type === 'rocket' ? 0.6 : 1),
       rs: (seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed),
       owner: p.id, weaponIndex: MB.WEAPONS.indexOf(weapon), age: 0
     };
@@ -74,7 +75,8 @@
     const c = MB.CHARACTERS[p.charId];
     const s = MB.Rig.solveHold(c, weapon, -aim * Math.PI / 180, 0);
     if (!s.back) return null;
-    return { x: p.x + p.w / 2 + facing * s.back[0], y: p.y + p.h + s.back[1] };
+    const [kx, ky] = MB.Rig.crouchScale(p);
+    return { x: p.x + p.w / 2 + facing * s.back[0] * kx, y: p.y + p.h + s.back[1] * ky };
   }
 
   function launch(p, weapon, aim, facing, spread, shot) {
@@ -116,7 +118,7 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const b = projectiles[i];
       const ev = MB.Physics.stepProjectile(b, solids, targetsFor(b.owner, players));
-      if (b.kind === 'rocket') MB.FX.rocketTrail(b.x, b.y, b.vx, b.vy);
+      if (b.kind === 'rocket' || b.kind === 'meteor') MB.FX.rocketTrail(b.x, b.y, b.vx, b.vy);
       else if (b.kind !== 'burst') { MB.FX.grenadeTrail(b.x, b.y); b.spin += b.vx * 0.12; }
       if (b.kind === 'napalm' && Math.random() < 0.7) MB.FX.burst(b.x, b.y - 4, { kind: 'fire', count: 1, colors: ['#ffcf3f', '#ff8a1f'], speed: 0.4, life: 14, size: 4, gravity: -0.05 });
       if (b.kind === 'frost' && Math.random() < 0.5) MB.FX.burst(b.x, b.y, { count: 1, colors: ['#e8fbff', '#9fe8ff'], speed: 0.6, life: 18, size: 2, gravity: 0.02 });
@@ -129,13 +131,14 @@
       }
       projectiles.splice(i, 1);
       if (ev.type === 'out') continue;
+      if (b.kind === 'meteor') { explode(ev.x, ev.y, b.weapon, 0, ev.type === 'hit' ? ev.target : null, null, game); continue; }
       resolve(b, ev, game);
     }
   }
 
   // What happens when a projectile ends (impact, direct hit or fuse).
   function resolve(b, ev, game) {
-    const weapon = MB.WEAPONS[b.weaponIndex];
+    const weapon = b.weapon || MB.WEAPONS[b.weaponIndex];
     const direct = ev.type === 'hit' ? ev.target : null;
     if (weapon.type === 'hive') {
       MB.Hazards.addSwarm(ev.x, ev.y, weapon, b.owner);
@@ -161,7 +164,7 @@
       let strength = pl === direct ? 1 : MB.Physics.blastFalloff(weapon.radius, x, y, pl);
       if (strength <= 0) continue;
       let dmg = MB.Physics.blastDamage(weapon, strength);
-      if (pl.id === ownerId) dmg = Math.max(1, Math.round(dmg * 0.5)); // self-damage is halved
+      if (ownerId && pl.id === ownerId) dmg = Math.max(1, Math.round(dmg * 0.5)); // self-damage is halved
       if (pl.shieldHits > 0) {
         dmg = Math.ceil(dmg * 0.5); pl.shieldHits--;
         MB.FX.floatText(pl.x + pl.w / 2, pl.y - 18, 'SHIELD!', '#7de3ff', 15); MB.Audio.play('shield');
@@ -170,8 +173,9 @@
       applyDamage(pl, dmg, game);
       if (weapon.freezeTurns) MB.Hazards.freeze(pl, weapon);
       hitPlayer = hitPlayer || pl.id !== ownerId;
-      if (pl.id !== ownerId && shot && !shot.hit) { shot.hit = true; game.playerById(ownerId).stats.hits++; }
-      if (pl.id !== ownerId) game.playerById(ownerId).stats.damage += before - pl.hp; // effective damage only
+      const shooter = game.playerById(ownerId);
+      if (shooter && pl.id !== ownerId && shot && !shot.hit) { shot.hit = true; shooter.stats.hits++; }
+      if (shooter && pl.id !== ownerId) shooter.stats.damage += before - pl.hp; // effective damage only
       // Knockback away from the blast centre.
       const cx = pl.x + pl.w / 2, cy = pl.y + pl.h / 2;
       const dir = Math.sign(cx - x) || (ownerId === 1 ? 1 : -1);
@@ -217,7 +221,7 @@
   }
 
   MB.Combat = {
-    fire, canFire, step, preview, resolve, spawnFor, applyDamage, explode,
+    fire, canFire, step, preview, resolve, addRaw(b) { projectiles.push(b); }, spawnFor, applyDamage, explode,
     idle() { return projectiles.length === 0 && bursts.length === 0 && pending.length === 0; },
     reset() { projectiles = []; bursts = []; pending = []; MB.Hazards.reset(); },
     get projectiles() { return projectiles; }

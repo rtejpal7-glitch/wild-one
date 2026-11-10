@@ -11,7 +11,7 @@ It also works straight from `file://`. The UI font (Lilita One) loads from Googl
 |---|---|
 | Run | ← / → |
 | Jump (hold for higher) | ↑ |
-| Drop through a floating island / fast-fall | ↓ |
+| Crouch (on the ground) / drop through a floating island / fast-fall | ↓ |
 | Aim up / down | A or W / D or S |
 | Fire | Space |
 | Next weapon / pick directly | Q / 1–7 (or click a deck card) |
@@ -50,7 +50,7 @@ assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in confi
 assets/source/        original full-body sprites + legacy held art (not loaded at runtime)
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
 tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
-tools/test.js         automated Playwright gameplay tests (99 checks)
+tools/test.js         automated Playwright gameplay tests (97 checks)
 tools/soak.js         CPU-vs-CPU soak test: full matches on every map/fighter with per-step invariant checks
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```
@@ -97,13 +97,16 @@ Every blast, fire patch and swarm can hurt both fighters. Kits: Balanced, Demoli
 ## Arenas
 | Arena | Features |
 |---|---|
-| Sunny Meadow | Rolling hills, windmill and barn, bounce mushroom, TNT barrels |
-| Tropical Jungle | Temple ruins with an animated waterfall, two launch mushrooms, barrel |
-| Sunset Islands | Three beaches over the sea, lighthouse, shipwreck, a **portal pair** linking the outer islands |
-| Winter Arena | Slippery icy hills, ice castle, igloo, spring pad, three barrels |
-| Lava Crater | Rock islands over a lava lake, erupting volcano, portals over the lava gaps, spring, barrels |
+| Sunny Meadow | Rolling hills, windmill and barn, balloon platform drifting side to side, bounce mushroom, TNT barrels, light wind |
+| Tropical Jungle | Temple ruins and waterfall, vine elevator going up and down, launch mushrooms, barrel, almost no wind |
+| Sunset Islands | Beaches over the sea, two drifting rafts across the gaps, portal pair, barrels, strong breeze |
+| Winter Arena | Slippery icy hills, ice castle, wide balloon deck, spring, three barrels, gusty wind |
+| Lava Crater | Lava lake, chained shuttle rock, portals over the lava, spring, barrels, **meteor showers** every other turn |
 
-- **Destructible ground:** explosions blast craters into the hills (down to bedrock), not just the floating islands.
-- **Explosive barrels** chain-react when caught in a blast.
-- **Bounce pads** launch fighters high into the air.
-- **Portals** teleport fighters *and* projectiles (the aiming guide shows shots going through them).
+- **One-way platforms:** floating islands, moving platforms and barrels never block you; jump up through them and land on top. Only the ground blocks movement. Shots still hit everything.
+- **Crouch:** hold ↓ on the ground. The hitbox shrinks by a third, so flat shots (minigun) can fly over you; you move slower while crouched.
+- **Wind** changes every turn (strength depends on the arena) and bends every projectile; the arrows under the timer show it, and the aiming guide includes it.
+- **Moving platforms** carry whoever stands on them; their motion is predictable, so the guide shows shots hitting them correctly.
+- **Destructible ground:** explosions blast craters into the hills (down to bedrock).
+- **Explosive barrels** chain-react when caught in a blast. **Bounce pads** launch fighters high. **Portals** teleport fighters *and* projectiles.
+- **Meteor showers** (Lava Crater): warning circles appear, then lava rocks fall and hurt anyone nearby.

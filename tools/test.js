@@ -84,16 +84,26 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.keyboard.press('ArrowDown'); await p.waitForTimeout(900);
     const after = await st(p, () => { const q = MB.Game.players[0]; return { y: q.y, ground: q.standingOn && q.standingOn.ground }; });
     ok('Down arrow drops through a floating island', on.platform && after.ground && after.y > on.y + 50, JSON.stringify({ on, after }));
-    // Side collision: run into an island edge at body height
-    await st(p, () => { const q = MB.Game.players[0]; const s = MB.World.solids.find(s => !s.ground); q.x = s.x - q.w - 30; q.y = s.y - 20; q.vy = 0; q.kvx = 6; });
-    await p.waitForTimeout(80);
-    const side = await st(p, () => { const q = MB.Game.players[0]; const s = MB.World.solids.find(s => !s.ground); return { overlap: MB.Physics.overlaps(q, s) && q.y + q.h > s.y + 1 && q.y < s.y + s.h - 1 }; });
-    ok('Side collision: cannot pass into a platform', !side.overlap);
-    // Embedded recovery: place player inside a platform
-    await st(p, () => { const q = MB.Game.players[0]; const s = MB.World.solids.find(s => !s.ground); q.x = s.x + 10; q.y = s.y - 30; q.vy = 0; });
+    // One-way islands: walking/jumping into an island from the side or below passes through.
+    await st(p, () => { const q = MB.Game.players[0]; const pl = MB.World.solids.find(s => !s.ground && !s.barrel && !s.mover); q.x = pl.x - q.w - 4; q.y = pl.y - 20; q.vy = 0; q.kvx = 7; window.__pl = pl; });
+    await p.waitForTimeout(250);
+    const side = await st(p, () => { const q = MB.Game.players[0], pl = window.__pl; return { passed: q.x > pl.x + 10, x: q.x, plx: pl.x }; });
+    ok('Floating islands no longer block movement from the side', side.passed, JSON.stringify(side));
+    // Embedded recovery: place player inside the ground
+    await st(p, () => { const q = MB.Game.players[0]; const c = MB.World.solids.find(s => s.col && s.x > 600); q.x = c.x; q.y = c.y - 30; q.vy = 0; q.kvx = 0; });
     await p.waitForTimeout(100);
-    const emb = await st(p, () => { const q = MB.Game.players[0]; return MB.World.solids.some(s => q.x < s.x + s.w - 0.02 && q.x + q.w > s.x + 0.02 && q.y < s.y + s.h - 0.02 && q.y + q.h > s.y + 0.02); });
-    ok('Character never stays embedded in terrain', !emb);
+    const emb = await st(p, () => { const q = MB.Game.players[0]; return MB.World.solids.some(s => s.col && q.x < s.x + s.w - 0.02 && q.x + q.w > s.x + 0.02 && q.y < s.y + s.h - 0.02 && q.y + q.h > s.y + 0.02); });
+    ok('Character never stays embedded in the ground', !emb);
+    // Crouch: hold Down on the ground -> shorter hitbox, feet planted; release -> stand
+    await st(p, () => { const q = MB.Game.players[0]; q.x = 700; q.y = MB.World.colTop(720) - q.h - 2; q.vy = 0; q.kvx = 0; });
+    await p.waitForTimeout(300);
+    const feet0 = await st(p, () => { const q = MB.Game.players[0]; return q.y + q.h; });
+    await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250);
+    const cr = await st(p, () => { const q = MB.Game.players[0]; return { h: q.h, feet: q.y + q.h }; });
+    await p.keyboard.up('ArrowDown'); await p.waitForTimeout(250);
+    const up = await st(p, () => MB.Game.players[0].h);
+    ok('Holding Down on the ground crouches (shorter hitbox, feet planted)', cr.h < 45 && Math.abs(cr.feet - feet0) < 1, JSON.stringify({ cr, feet0 }));
+    ok('Releasing Down stands back up', up === 62, 'h=' + up);
     await p.close();
   });
 
@@ -418,6 +428,32 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
       const ex = await st(p, () => window.__explosions[0]);
       ok('Shots go through portals and the guide predicts it exactly', ex && Math.hypot(ex.x - pred[0], ex.y - pred[1]) < 0.5 && ex.x > 600, JSON.stringify({ pred, ex, aim: found }));
     } else ok('Shots go through portals and the guide predicts it exactly', false, 'no aim reached the portal');
+    // Moving platform carries a fighter standing on it
+    await st(p, () => { const setup = { mode: 'pvp', p1: { charId: 'milo', loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'meadow', bestOf: 3, cpuLevel: 'normal' }; MB.Game.startMatch(setup); });
+    await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+    await st(p, () => { const q = MB.Game.players[0], m = MB.World.solids.find(s => s.mover); q.x = m.x + m.w / 2 - q.w / 2; q.y = m.y - q.h - 2; q.vy = 0; q.kvx = 0; window.__m = m; });
+    await p.waitForTimeout(150);
+    const r0 = await st(p, () => { const q = MB.Game.players[0], m = window.__m; return { rel: q.x - m.x, x: q.x, on: q.standingOn === m }; });
+    await p.waitForTimeout(1200);
+    const r1 = await st(p, () => { const q = MB.Game.players[0], m = window.__m; return { rel: q.x - m.x, x: q.x, on: q.standingOn === m }; });
+    ok('Moving platforms carry the fighter riding them', r0.on && r1.on && Math.abs(r1.rel - r0.rel) < 2 && Math.abs(r1.x - r0.x) > 10, JSON.stringify({ r0, r1 }));
+    // Wind + movers: the guide still matches the real shot exactly
+    await st(p, () => { const G = MB.Game, a = G.players[0]; G.beginTurn(1); MB.World.wind = 0.012; a.x = 100; a.y = MB.World.colTop(120) - a.h; a.vy = 0; a.facing = 1; a.weaponIndex = 1; a.ammo[1] = 3; a.aim = 62; G.turnTime = 15000; });
+    await p.waitForTimeout(200);
+    const pw = await st(p, () => { const G = MB.Game; const pr = MB.Combat.preview(G.players[0], G); const s0 = MB.Combat.spawnFor(G.players[0], MB.WEAPONS[1], 62, 1, 0); const still = (() => { const w = MB.World.wind; MB.World.wind = 0; const r = MB.Physics.simulate(s0, MB.World.solids, [], 600).end; MB.World.wind = w; return r; })(); return { x: pr.sim.end.x, y: pr.sim.end.y, calmX: still.x }; });
+    await st(p, () => { window.__explosions = []; });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => window.__explosions.length > 0, null, { timeout: 8000 }).catch(() => {});
+    const ew = await st(p, () => window.__explosions[0]);
+    ok('Wind bends shots and the guide still predicts the exact landing spot', ew && Math.hypot(ew.x - pw.x, ew.y - pw.y) < 0.5 && Math.abs(pw.x - pw.calmX) > 15, JSON.stringify({ pw, ew }));
+    // Meteor shower on Lava Crater
+    await st(p, () => { const setup = { mode: 'pvp', p1: { charId: 'milo', loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'volcano', bestOf: 3, cpuLevel: 'normal' }; MB.Game.startMatch(setup); });
+    await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+    await st(p, () => { window.__explosions = []; MB.Hazards.meteorShower(MB.Game, 2); });
+    const warn = await st(p, () => MB.Hazards.warnings.length);
+    await p.waitForFunction(() => window.__explosions.filter(e => e.weapon === 'meteor').length >= 2, null, { timeout: 9000 }).catch(() => {});
+    const met = await st(p, () => window.__explosions.filter(e => e.weapon === 'meteor').length);
+    ok('Lava Crater meteor shower: warnings first, then meteors strike', warn === 2 && met === 2, JSON.stringify({ warn, met }));
     ok('No page errors (map features)', errs.length === 0, errs.join(' | '));
     await p.close();
   });
