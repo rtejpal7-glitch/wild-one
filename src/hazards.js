@@ -23,7 +23,7 @@
         break;
       }
     }
-    MB.FX.floatText(MB.W / 2, 262, 'METEOR SHOWER!', '#ff8a1f', 22);
+    MB.HUD.toast('METEOR SHOWER!', '#ff8a1f');
     MB.Audio.play('ignite');
   }
 

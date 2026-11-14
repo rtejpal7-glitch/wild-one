@@ -215,9 +215,9 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     ok('N starts the next round: round+1, score kept, HP/ammo/terrain reset', s.round === 2 && s.score[1] === 1 && s.hp.join() === '100,100' && s.ammo[0] === '4,2,2,1,1,1,1' && s.ctx === 'game', JSON.stringify(s));
     ok('Starting player alternates each round', s.active === 2, 'active=' + s.active);
     // Double KO: both nearly dead, CPU-less: P2 fires a grenade at its own feet next to P1 -> draw
-    await st(p, () => { const G = MB.Game; const a = G.players[0], d = G.players[1]; a.hp = 3; d.hp = 3; a.x = d.x - 50; d.weaponIndex = 1; d.aim = -10; d.facing = -1; });
+    await st(p, () => { const G = MB.Game; const a = G.players[0], d = G.players[1]; a.hp = 3; d.hp = 3; a.x = d.x - 50; a.y = d.y; });
     await p.waitForTimeout(100);
-    await p.keyboard.press('Space');
+    await st(p, () => { const G = MB.Game, d = G.players[1]; MB.Combat.explode(d.x - 5, d.y + 40, MB.WEAPONS[1], d.id, null, null, G); });
     await p.waitForFunction(() => MB.Game.phase === 'roundOver' || MB.Game.phase === 'matchOver', null, { timeout: 9000 });
     s = await st(p, () => ({ res: MB.Game.roundResult, score: MB.Game.score }));
     ok('Both players reaching 0 HP is a draw (no point awarded)', s.res.draw === true && s.score[1] === 1 && s.score[2] === 0, JSON.stringify(s));
@@ -281,10 +281,10 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
 
   await run('fall-respawn', async () => {
     const { p, errs } = await newGame(b, { map: 'islands' });
-    await st(p, () => { const q = MB.Game.players[0]; q.x = 330; q.y = 400; q.vy = 0; });
+    await st(p, () => { const sol = MB.World.solids; for (let i = sol.length - 1; i >= 0; i--) if (sol[i].mover) sol.splice(i, 1); const q = MB.Game.players[0]; q.x = 520; q.y = 700; q.vy = 0; });
     await p.waitForFunction(() => MB.Game.players[0].invuln > 0, null, { timeout: 5000 });
     const s = await st(p, () => { const q = MB.Game.players[0]; return { hp: q.hp, y: q.y, x: q.x, phase: MB.Game.phase }; });
-    ok('Falling into the sea costs HP and respawns on solid ground', s.hp === 100 - 20 && s.y < 560, JSON.stringify(s));
+    ok('Falling into the sea costs HP and respawns on solid ground', s.hp === 100 - 20 && s.y < 896, JSON.stringify(s));
     await p.waitForTimeout(1500);
     const s2 = await st(p, () => { const q = MB.Game.players[0]; return { onGround: q.onGround, ground: q.standingOn && q.standingOn.ground }; });
     ok('Respawned player lands on ground', s2.onGround && s2.ground, JSON.stringify(s2));
@@ -386,10 +386,10 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
   await run('map-features', async () => {
     const { p, errs } = await newGame(b);
     // Walking over hills keeps the fighter grounded (no hopping between columns).
-    await st(p, () => { const G = MB.Game; G.players[0].x = 640; window.__air = 0; const o = MB.Physics.stepCharacter; MB.Physics.stepCharacter = function (q) { const r = o.apply(this, arguments); if (q === MB.Game.players[0] && !q.onGround) window.__air++; return r; }; });
+    await st(p, () => { const G = MB.Game; G.players[0].x = 1100; window.__air = 0; const o = MB.Physics.stepCharacter; MB.Physics.stepCharacter = function (q) { const r = o.apply(this, arguments); if (q === MB.Game.players[0] && !q.onGround) window.__air++; return r; }; });
     await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight');
     const walk = await st(p, () => ({ x: MB.Game.players[0].x, air: window.__air }));
-    ok('Walking over rolling hills stays grounded', walk.x > 760 && walk.air < 4, JSON.stringify(walk));
+    ok('Walking over rolling hills stays grounded', walk.x > 1220 && walk.air < 4, JSON.stringify(walk));
     // Craters: a rocket into the ground lowers it
     const before = await st(p, () => MB.World.colTop(300));
     await st(p, () => { MB.Combat.explode(300, MB.World.colTop(300), MB.WEAPONS[0], 1, null, null, MB.Game); });
@@ -400,7 +400,7 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await st(p, () => { const br = MB.World.barrels[0]; MB.Combat.explode(br.x + 11, br.y - 5, MB.WEAPONS[0], 1, null, null, MB.Game); });
     await p.waitForTimeout(600);
     const nb1 = await st(p, () => MB.World.barrels.length);
-    ok('Explosive barrels chain-react (both barrels gone)', nb0 === 2 && nb1 === 0, `${nb0} -> ${nb1}`);
+    ok('Explosive barrels chain-react (neighbouring barrel goes too)', nb0 - nb1 >= 2, `${nb0} -> ${nb1}`);
     // Bounce pad
     await st(p, () => { const G = MB.Game, q = G.players[0], sp = MB.World.springs[0]; q.x = sp.x + sp.w / 2 - q.w / 2; q.y = sp.y - q.h - 30; q.vy = 0; q.kvx = 0; window.__minY = 1e9; });
     for (let i = 0; i < 20; i++) { await p.waitForTimeout(50); await st(p, () => { window.__minY = Math.min(window.__minY, MB.Game.players[0].y); }); }

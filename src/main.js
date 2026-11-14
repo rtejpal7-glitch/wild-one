@@ -1,25 +1,27 @@
 // Boot, canvas scaling, fixed-step loop, camera and scene composition.
 (function (MB) {
   'use strict';
-  const W = MB.W, H = MB.H, TAU = Math.PI * 2;
+  const VW = MB.VW, VH = MB.VH;       // screen (canvas / HUD) size
+  const W = MB.W, H = MB.H, TAU = Math.PI * 2; // world size
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   const ui = document.getElementById('ui');
-  MB.view = { scale: 1, cssW: W, cssH: H, left: 0, top: 0 };
-  const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1 };
+  MB.view = { scale: 1, cssW: VW, cssH: VH, left: 0, top: 0 };
+  // Camera: world point at the screen centre + zoom (screen px per world unit).
+  const cam = { cx: W / 2, cy: H / 2, zoom: VW / W };
 
   // Render at device resolution so artwork stays crisp at any window size.
   function resize() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const cssW = Math.min(vw, vh * W / H), cssH = cssW * H / W;
+    const cssW = Math.min(vw, vh * VW / VH), cssH = cssW * VH / VW;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const scale = Math.max(0.5, cssW * dpr / W);
+    const scale = Math.max(0.5, cssW * dpr / VW);
     canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
-    canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+    canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
     const left = (vw - cssW) / 2, top = (vh - cssH) / 2;
     canvas.style.left = left + 'px'; canvas.style.top = top + 'px';
     Object.assign(ui.style, { left: left + 'px', top: top + 'px', width: cssW + 'px', height: cssH + 'px' });
-    ui.style.setProperty('--u', (cssW / W) + 'px');
+    ui.style.setProperty('--u', (cssW / VW) + 'px');
     MB.view = { scale, cssW, cssH, left, top };
     MB.World.invalidate();
   }
@@ -33,7 +35,7 @@
   })();
 
   // ------------------------------------------------------------------ pointer (HUD cards)
-  function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height }; }
   canvas.addEventListener('pointermove', e => { const p = toLogical(e); const over = MB.HUD.pointer(p.x, p.y, false, MB.Game); canvas.style.cursor = over ? 'pointer' : 'default'; });
   canvas.addEventListener('pointerleave', () => { MB.HUD.pointer(-99, -99, false, MB.Game); canvas.style.cursor = 'default'; });
   canvas.addEventListener('pointerdown', e => {
@@ -42,23 +44,58 @@
   });
 
   // ------------------------------------------------------------------ camera
-  function updateCamera(G) {
-    const motion = MB.Settings.get().cameraMotion && G.mode !== 'demo';
-    let fx = W / 2, fy = H / 2, z = 1;
-    if (motion) {
-      z = 1.045;
-      const act = G.active();
-      const proj = MB.Combat.projectiles[0];
-      if (proj && proj.y > -40) { fx = proj.x; fy = proj.y; }
-      else if (act && (G.phase === 'turn' || G.phase === 'intro')) { fx = act.x + act.w / 2; fy = act.y; }
-      if (G.phase === 'roundOver' || G.phase === 'matchOver') z = 1.0;
+  const Z_MIN = Math.max(VW / W, VH / H); // fully zoomed out = the whole arena
+  const Z_MAX = 1.35;                      // closest zoom when fighters are side by side
+  const HUD_TOP = 178;                     // screen px covered by health panels / weapon cards
+  function clampCam(cx, cy, z) {
+    const hw = VW / 2 / z, hh = VH / 2 / z;
+    return [Math.max(hw, Math.min(W - hw, cx)), Math.max(hh, Math.min(H - hh, cy))];
+  }
+  function updateCamera(G, snap) {
+    let tz, tcx, tcy;
+    if (G.mode === 'demo') {
+      // Menu backdrop: fixed framing of the idle fighters beside the menus.
+      tz = 1; tcx = W / 2; tcy = (MB.World.map ? MB.World.map.groundY : H - 70) - 212;
+    } else if (!MB.Settings.get().cameraMotion || G.phase === 'intro') {
+      tz = Z_MIN; tcx = W / 2; tcy = H / 2;
+    } else {
+      // Frame both fighters (and any shot in flight); zoom in when they are close.
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const add = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+      for (const p of G.players) if (p.y < H) { add(p.x - 150, p.y - 60); add(p.x + p.w + 150, p.y + p.h + 70); }
+      for (const b of MB.Combat.projectiles) if (b.y > -80 && b.y < H && b.x > -40 && b.x < W + 40) { add(b.x - 90, b.y - 70); add(b.x + 90, b.y + 70); }
+      for (const w of MB.Hazards.warnings) { add(w.x - 60, w.y - 80); add(w.x + 60, w.y + 30); }
+      if (!isFinite(x0)) { x0 = 0; x1 = W; y0 = 0; y1 = H; }
+      tz = Math.max(Z_MIN, Math.min(Z_MAX, VW / (x1 - x0), (VH - 10 - HUD_TOP) / (y1 - y0)));
+      tcx = (x0 + x1) / 2;
+      // Put the framed box in the screen area below the HUD.
+      tcy = (y0 + y1) / 2 - ((HUD_TOP + VH - 10) / 2 - VH / 2) / tz;
     }
-    // Only a small drift toward the focus, clamped so the view never leaves the arena.
-    const halfW = W / 2 / z, halfH = H / 2 / z;
-    cam.tx = Math.max(halfW, Math.min(W - halfW, W / 2 + (fx - W / 2) * 0.35)) - W / 2;
-    cam.ty = Math.max(halfH, Math.min(H - halfH, H / 2 + (fy - H / 2) * 0.25)) - H / 2;
-    cam.tz = z;
-    cam.x += (cam.tx - cam.x) * 0.06; cam.y += (cam.ty - cam.y) * 0.06; cam.zoom += (cam.tz - cam.zoom) * 0.05;
+    [tcx, tcy] = clampCam(tcx, tcy, tz);
+    if (snap) { cam.zoom = tz; cam.cx = tcx; cam.cy = tcy; return; }
+    // Smooth, with zoom eased in log space so in/out feel equally gentle.
+    cam.zoom = Math.exp(Math.log(cam.zoom) + (Math.log(tz) - Math.log(cam.zoom)) * 0.045);
+    cam.cx += (tcx - cam.cx) * 0.07; cam.cy += (tcy - cam.cy) * 0.07;
+    [cam.cx, cam.cy] = clampCam(cam.cx, cam.cy, cam.zoom);
+  }
+  MB.Camera = {
+    view() { const hw = VW / 2 / cam.zoom, hh = VH / 2 / cam.zoom; return { x0: cam.cx - hw, x1: cam.cx + hw, y0: cam.cy - hh, y1: cam.cy + hh, zoom: cam.zoom }; },
+    toScreen(x, y) { return { x: (x - cam.cx) * cam.zoom + VW / 2, y: (y - cam.cy) * cam.zoom + VH / 2 }; },
+    snap() { updateCamera(MB.Game, true); }
+  };
+
+  // Arrow at the screen edge pointing at shots that are outside the view.
+  function offscreenMarkers() {
+    for (const b of MB.Combat.projectiles) {
+      const sp = MB.Camera.toScreen(b.x, b.y);
+      if (sp.x >= 0 && sp.x <= VW && sp.y >= HUD_TOP * 0.2 && sp.y <= VH) continue;
+      const x = Math.max(16, Math.min(VW - 16, sp.x)), y = Math.max(16, Math.min(VH - 16, sp.y));
+      const a = Math.atan2(sp.y - y, sp.x - x) || -Math.PI / 2;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#13213a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -8); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // ------------------------------------------------------------------ scene pieces
@@ -157,8 +194,8 @@
     // Camera: shake + gentle zoom/pan around the action.
     const sh = MB.FX.shakeOffset(performance.now());
     ctx.save();
-    ctx.translate(W / 2 + sh.x, H / 2 + sh.y); ctx.rotate(sh.r); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-W / 2 - cam.x, -H / 2 - cam.y);
-    MB.World.drawBack(ctx, { x: cam.x, y: cam.y });
+    ctx.translate(VW / 2 + sh.x, VH / 2 + sh.y); ctx.rotate(sh.r); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.cx, -cam.cy);
+    MB.World.drawBack(ctx, { x: cam.cx - W / 2, y: cam.cy - H / 2 });
     MB.World.drawTerrain(ctx);
     MB.World.drawProps(ctx);
     for (const it of G.pickups) drawPickup(it);
@@ -184,8 +221,9 @@
     MB.FX.drawTexts(ctx);
     ctx.restore();
     // Screen-space HUD
+    if (G.mode !== 'demo') offscreenMarkers();
     MB.HUD.draw(ctx, G);
-    if (G.paused) { ctx.fillStyle = 'rgba(8,14,28,.35)'; ctx.fillRect(0, 0, W, H); }
+    if (G.paused) { ctx.fillStyle = 'rgba(8,14,28,.35)'; ctx.fillRect(0, 0, VW, VH); }
   }
 
   // ------------------------------------------------------------------ loop
@@ -220,11 +258,12 @@
     MB.Game.startDemo('meadow');
     resize();
     MB.Screens.go('title');
+    MB.Camera.snap();
     requestAnimationFrame(frame);
     const loading = document.getElementById('loading');
     MB.Assets.whenLoaded(() => { if (loading) loading.classList.add('done'); });
     // Fonts may arrive after the first paint; rebuild cached text-free layers is unnecessary.
   }
   boot();
-  MB.debug = { cam, canvas, drawScene: (dt) => { updateCamera(MB.Game); drawScene(MB.Game, dt || 16.7); } };
+  MB.debug = { cam, canvas, updateCamera, drawScene: (dt) => { updateCamera(MB.Game); drawScene(MB.Game, dt || 16.7); } };
 })(window.MB);

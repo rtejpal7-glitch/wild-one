@@ -3,6 +3,9 @@
 (function (MB) {
   'use strict';
   const W = MB.W, H = MB.H;
+  const SX = W / 1000;                    // landmark positions are authored on a 1000-wide grid
+  const BG_MX = 520, BG_MY = 230;        // parallax backgrounds extend this far beyond the world
+  const LX = (x) => x * SX;
   const THEMES = {
     meadow: {
       sky: ['#7fd4ff', '#c4efff', '#fff0d9'], far: '#a7d6c2', far2: '#8cc7ad', mid: '#6db18f', midDark: '#5a9c7b',
@@ -69,9 +72,9 @@
     platformDirty = true; groundDirty = true;
     for (const k in caches) delete caches[k];
     clouds = [];
-    for (let i = 0; i < 6; i++) clouds.push({ x: hash(i + 3) * (W + 200) - 100, y: 40 + hash(i + 9) * 170, s: 0.55 + hash(i + 13) * 0.6, v: 0.06 + hash(i + 21) * 0.1, layer: i % 2 });
+    for (let i = 0; i < 10; i++) clouds.push({ x: hash(i + 3) * (W + 200) - 100, y: 120 + hash(i + 9) * 380, s: 0.55 + hash(i + 13) * 0.6, v: 0.06 + hash(i + 21) * 0.1, layer: i % 2 });
     ambient = [];
-    const n = theme.ambient === 'snow' ? 70 : theme.ambient === 'ember' ? 40 : theme.ambient === 'bird' ? 4 : 7;
+    const n = theme.ambient === 'snow' ? 120 : theme.ambient === 'ember' ? 60 : theme.ambient === 'bird' ? 6 : 11;
     for (let i = 0; i < n; i++) ambient.push(newAmbient(true));
   }
   // Rolling heightmap ground made of narrow columns; each column can be cratered.
@@ -99,8 +102,8 @@
 
   function newAmbient(initial) {
     const a = { x: Math.random() * W, y: initial ? Math.random() * H : -10, t: Math.random() * 100, s: 0.6 + Math.random() * 0.8 };
-    if (theme.ambient === 'bird') { a.y = 70 + Math.random() * 150; a.x = initial ? Math.random() * W : -30; a.v = 0.6 + Math.random() * 0.5; }
-    if (theme.ambient === 'butterfly') { a.y = 250 + Math.random() * 200; a.c = ['#ffd34d', '#ff8fb1', '#9fd8ff'][(Math.random() * 3) | 0]; }
+    if (theme.ambient === 'bird') { a.y = 200 + Math.random() * 280; a.x = initial ? Math.random() * W : -30; a.v = 0.6 + Math.random() * 0.5; }
+    if (theme.ambient === 'butterfly') { a.y = map.groundY - 240 + Math.random() * 200; a.c = ['#ffd34d', '#ff8fb1', '#9fd8ff'][(Math.random() * 3) | 0]; }
     if (theme.ambient === 'leaf') { a.c = ['#7fd34a', '#c9e05a', '#e8a83a'][(Math.random() * 3) | 0]; }
     if (theme.ambient === 'ember') { a.y = initial ? Math.random() * H : H + 10; a.c = ['#ffb347', '#ff6a1f', '#ffd36e'][(Math.random() * 3) | 0]; }
     return a;
@@ -160,7 +163,9 @@
 
   // ------------------------------------------------------------ caching
   function makeCache(name, w, h, fn) {
-    const sc = MB.view.scale;
+    // Keep big cached layers within a sane pixel budget (memory) while staying crisp.
+    const want = MB.view.scale * (name === 'sky' || name === 'mid' ? 1 : 1.25);
+    const sc = Math.min(want, Math.sqrt(5.5e6 / (w * h)));
     const c = document.createElement('canvas');
     c.width = Math.ceil(w * sc); c.height = Math.ceil(h * sc);
     const cx = c.getContext('2d');
@@ -171,8 +176,8 @@
   }
   function ensureCaches() {
     if (cacheScale !== MB.view.scale) { for (const k in caches) delete caches[k]; cacheScale = MB.view.scale; platformDirty = true; }
-    if (!caches.sky) makeCache('sky', W + 120, H, drawSky);
-    if (!caches.mid) makeCache('mid', W + 120, H, drawMid);
+    if (!caches.sky) makeCache('sky', W + 2 * BG_MX, H + 2 * BG_MY, drawSky);
+    if (!caches.mid) makeCache('mid', W + 2 * BG_MX, H + 2 * BG_MY, drawMid);
     if (!caches.ground || groundDirty) { makeCache('ground', W, H, drawGround); groundDirty = false; platformDirty = true; }
     if (platformDirty || !caches.platforms) { makeCache('platforms', W, H, (c) => { c.drawImage(caches.ground, 0, 0, W, H); drawPlatformsStatic(c); }); platformDirty = false; }
   }
@@ -183,29 +188,29 @@
     g.addColorStop(0, theme.sky[0]); g.addColorStop(0.6, theme.sky[1]); g.addColorStop(1, theme.sky[2]);
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     if (theme.sun) {
-      const sx = w * 0.66, sy = 300;
+      const sx = BG_MX + W * 0.66, sy = BG_MY + 360;
       const sg = c.createRadialGradient(sx, sy, 10, sx, sy, 220);
       sg.addColorStop(0, 'rgba(255,240,190,.95)'); sg.addColorStop(0.18, 'rgba(255,214,140,.7)'); sg.addColorStop(1, 'rgba(255,170,120,0)');
       c.fillStyle = sg; c.fillRect(0, 0, w, h);
       c.fillStyle = '#fff1c4'; c.beginPath(); c.arc(sx, sy, 46, 0, Math.PI * 2); c.fill();
     } else {
-      const sg = c.createRadialGradient(w * 0.18, 60, 5, w * 0.18, 60, 180);
+      const sg = c.createRadialGradient(BG_MX + W * 0.18, BG_MY + 120, 5, BG_MX + W * 0.18, BG_MY + 120, 260);
       sg.addColorStop(0, 'rgba(255,255,240,.75)'); sg.addColorStop(1, 'rgba(255,255,240,0)');
       c.fillStyle = sg; c.fillRect(0, 0, w, h);
     }
     // Distant silhouettes
-    const gy = map.groundY;
+    const gy = map.groundY + BG_MY;
     c.fillStyle = theme.far2;
     if (theme.snow) {
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < Math.ceil(w / 210) + 1; i++) {
         const mx = i * 210 - 40 + hash(i) * 60, mh = 170 + hash(i + 4) * 90;
         c.fillStyle = theme.far2; c.beginPath(); c.moveTo(mx - 160, gy); c.lineTo(mx, gy - mh); c.lineTo(mx + 170, gy); c.fill();
         c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(mx - 52, gy - mh + 58); c.lineTo(mx, gy - mh); c.lineTo(mx + 54, gy - mh + 60); c.lineTo(mx + 26, gy - mh + 48); c.lineTo(mx + 6, gy - mh + 66); c.lineTo(mx - 20, gy - mh + 46); c.closePath(); c.fill();
       }
     } else if (theme.lava) {
-      c.fillStyle = theme.far2; for (let i = 0; i < 6; i++) { const mx = i * 220 + hash(i) * 60, mh = 90 + hash(i + 2) * 80; c.beginPath(); c.moveTo(mx - 120, gy); c.lineTo(mx - 20, gy - mh); c.lineTo(mx + 20, gy - mh); c.lineTo(mx + 120, gy); c.fill(); }
+      c.fillStyle = theme.far2; for (let i = 0; i < Math.ceil(w / 220) + 1; i++) { const mx = i * 220 + hash(i) * 60, mh = 90 + hash(i + 2) * 80; c.beginPath(); c.moveTo(mx - 120, gy); c.lineTo(mx - 20, gy - mh); c.lineTo(mx + 20, gy - mh); c.lineTo(mx + 120, gy); c.fill(); }
     } else if (theme.water) {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < Math.ceil(w / 260) + 1; i++) {
         const mx = i * 260 + hash(i) * 80, mh = 60 + hash(i + 2) * 70;
         c.beginPath(); c.ellipse(mx, gy + 10, 140 + hash(i + 5) * 60, mh, 0, Math.PI, 0); c.fill();
       }
@@ -216,15 +221,15 @@
     }
     c.fillStyle = theme.far;
     c.beginPath(); c.moveTo(0, gy);
-    c.quadraticCurveTo(145, gy - 230, 300, gy); c.quadraticCurveTo(455, gy - 210, 610, gy); c.quadraticCurveTo(800, gy - 225, 1000, gy); c.quadraticCurveTo(1070, gy - 120, w, gy);
-    c.closePath(); if (!theme.water) c.fill();
+    for (let x = 0; x < w; x += 310) c.quadraticCurveTo(x + 155, gy - 200 - hash(x) * 40, x + 310, gy);
+    c.lineTo(w, gy); c.closePath(); if (!theme.water) c.fill();
   }
 
   function drawMid(c, w, h) {
-    const gy = map.groundY;
+    const gy = map.groundY + BG_MY;
     if (theme.water) {
       // Sea fills the lower band; dynamic waves are drawn per frame.
-      c.save(); c.translate(60, 0); drawLandmarksStatic(c); c.restore();
+      c.save(); c.translate(BG_MX, BG_MY); drawLandmarksStatic(c); c.restore();
       const sg = c.createLinearGradient(0, gy - 30, 0, h);
       if (theme.lava) { sg.addColorStop(0, '#ffb347'); sg.addColorStop(0.1, '#ff6a1f'); sg.addColorStop(1, '#a8200e'); }
       else { sg.addColorStop(0, '#f6a77d'); sg.addColorStop(0.08, '#4ea7c9'); sg.addColorStop(1, '#1d5f8e'); }
@@ -235,17 +240,17 @@
     }
     c.fillStyle = theme.mid;
     c.beginPath(); c.moveTo(0, gy - 127);
-    c.quadraticCurveTo(130, gy - 182, 265, gy - 126); c.quadraticCurveTo(410, gy - 82, 560, gy - 132); c.quadraticCurveTo(760, gy - 192, 1000, gy - 127); c.quadraticCurveTo(1060, gy - 110, w, gy - 120);
+    for (let x = 0; x < w; x += 280) c.quadraticCurveTo(x + 140, gy - 185 + hash(x + 3) * 100, x + 280, gy - 127 + (hash(x) - 0.5) * 20);
     c.lineTo(w, gy + 4); c.lineTo(0, gy + 4); c.closePath(); c.fill();
-    c.save(); c.translate(60, 0); drawLandmarksStatic(c); c.restore();
+    c.save(); c.translate(BG_MX, BG_MY); drawLandmarksStatic(c); c.restore();
     // Theme silhouettes on the mid layer
     if (theme.snow) {
-      for (let i = 0; i < 16; i++) pine(c, 20 + i * 70 + hash(i) * 30, gy - 96 + hash(i + 3) * 40, 26 + hash(i + 1) * 18, theme.midDark);
+      for (let i = 0; i < Math.ceil(w / 70); i++) pine(c, 20 + i * 70 + hash(i) * 30, gy - 96 + hash(i + 3) * 40, 26 + hash(i + 1) * 18, theme.midDark);
     } else if (theme.vines) {
-      for (let i = 0; i < 9; i++) palm(c, 40 + i * 125 + hash(i) * 40, gy - 100 + hash(i + 2) * 30, 60 + hash(i + 5) * 40, theme.midDark);
-      for (let i = 0; i < 26; i++) { c.fillStyle = theme.midDark; c.beginPath(); c.arc(hash(i + 40) * w, gy - 110 + hash(i + 50) * 40, 24 + hash(i + 60) * 24, 0, Math.PI * 2); c.fill(); }
+      for (let i = 0; i < Math.ceil(w / 125); i++) palm(c, 40 + i * 125 + hash(i) * 40, gy - 100 + hash(i + 2) * 30, 60 + hash(i + 5) * 40, theme.midDark);
+      for (let i = 0; i < Math.ceil(w / 38); i++) { c.fillStyle = theme.midDark; c.beginPath(); c.arc(hash(i + 40) * w, gy - 110 + hash(i + 50) * 40, 24 + hash(i + 60) * 24, 0, Math.PI * 2); c.fill(); }
     } else {
-      for (let i = 0; i < 7; i++) tree(c, 60 + i * 160 + hash(i) * 70, gy - 118 + hash(i + 3) * 30, 20 + hash(i + 9) * 10, theme.midDark);
+      for (let i = 0; i < Math.ceil(w / 160); i++) tree(c, 60 + i * 160 + hash(i) * 70, gy - 118 + hash(i + 3) * 30, 20 + hash(i + 9) * 10, theme.midDark);
     }
   }
   function pine(c, x, y, s, col) {
@@ -444,12 +449,12 @@
     switch (map.theme) {
       case 'meadow': {
         // Barn
-        c.save(); c.translate(150, gy - 112);
+        c.save(); c.translate(LX(150), gy - 112);
         c.fillStyle = '#b84a3a'; c.fillRect(-34, -40, 68, 44); c.fillStyle = '#8f3428'; c.beginPath(); c.moveTo(-40, -38); c.lineTo(0, -66); c.lineTo(40, -38); c.closePath(); c.fill();
         c.fillStyle = '#f4e9d8'; c.fillRect(-12, -18, 24, 22); c.strokeStyle = '#b84a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-12, -18); c.lineTo(12, 4); c.moveTo(12, -18); c.lineTo(-12, 4); c.stroke();
         c.fillStyle = '#f4e9d8'; c.fillRect(-6, -52, 12, 9); c.restore();
         // Windmill tower (blades are animated)
-        c.save(); c.translate(820, gy - 120);
+        c.save(); c.translate(LX(820), gy - 120);
         c.fillStyle = '#e9e1d2'; c.beginPath(); c.moveTo(-18, 4); c.lineTo(-11, -78); c.lineTo(11, -78); c.lineTo(18, 4); c.closePath(); c.fill();
         c.fillStyle = '#a0564a'; c.beginPath(); c.moveTo(-16, -76); c.quadraticCurveTo(0, -102, 16, -76); c.closePath(); c.fill();
         c.fillStyle = '#7a5a40'; c.fillRect(-5, -14, 10, 18); c.fillStyle = '#9bc7e8'; c.fillRect(-4, -52, 8, 9);
@@ -458,7 +463,7 @@
       }
       case 'jungle': {
         // Temple ruins with a waterfall pouring over the cliff (water animated)
-        c.save(); c.translate(500, gy - 116);
+        c.save(); c.translate(LX(500), gy - 116);
         c.fillStyle = '#5d7a5e'; c.fillRect(-95, -150, 70, 154); c.fillRect(25, -150, 70, 154);
         c.fillStyle = '#4b6650'; for (let i = 0; i < 6; i++) { c.fillRect(-95, -150 + i * 26, 70, 2); c.fillRect(25, -150 + i * 26, 70, 2); }
         c.fillStyle = '#6e8e6c'; c.fillRect(-110, -166, 220, 18); c.fillStyle = '#7f9f7a'; c.fillRect(-80, -190, 160, 26); c.fillRect(-50, -210, 100, 22);
@@ -469,13 +474,13 @@
       }
       case 'islands': {
         // Lighthouse on a rock and a shipwreck in the bay
-        c.save(); c.translate(905, gy - 60);
+        c.save(); c.translate(LX(905), gy - 60);
         c.fillStyle = '#5a3d74'; c.beginPath(); c.ellipse(0, 10, 50, 22, 0, Math.PI, 0); c.fill();
         c.fillStyle = '#f6efe6'; c.beginPath(); c.moveTo(-14, -4); c.lineTo(-9, -110); c.lineTo(9, -110); c.lineTo(14, -4); c.closePath(); c.fill();
         c.fillStyle = '#e8414e'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-13 + i * 1.5, -20 - i * 32); c.lineTo(13 - i * 1.5, -20 - i * 32); c.lineTo(12 - i * 1.5, -34 - i * 32); c.lineTo(-12 + i * 1.5, -34 - i * 32); c.closePath(); c.fill(); }
         c.fillStyle = '#3a2a4a'; c.fillRect(-12, -124, 24, 14); c.fillStyle = '#ffe79a'; c.fillRect(-8, -122, 16, 10); c.fillStyle = '#3a2a4a'; c.beginPath(); c.moveTo(-14, -124); c.lineTo(0, -138); c.lineTo(14, -124); c.closePath(); c.fill();
         c.restore();
-        c.save(); c.translate(560, gy - 22); c.rotate(-0.12);
+        c.save(); c.translate(LX(560), gy - 22); c.rotate(-0.12);
         c.fillStyle = '#5a3a2a'; c.beginPath(); c.moveTo(-60, 0); c.lineTo(50, 0); c.lineTo(66, -22); c.lineTo(-50, -18); c.closePath(); c.fill();
         c.strokeStyle = '#5a3a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-6, -18); c.lineTo(-10, -86); c.moveTo(-34, -60); c.lineTo(18, -66); c.stroke();
         c.fillStyle = 'rgba(240,230,210,.7)'; c.beginPath(); c.moveTo(-8, -80); c.quadraticCurveTo(18, -60, -6, -30); c.closePath(); c.fill();
@@ -484,7 +489,7 @@
       }
       case 'winter': {
         // Ice castle and an igloo
-        c.save(); c.translate(760, gy - 110);
+        c.save(); c.translate(LX(760), gy - 110);
         c.fillStyle = '#cfe9fb';
         [[-70, -90, 30], [40, -90, 30], [-20, -130, 40]].forEach(([x, y, w]) => { c.fillRect(x, y, w, -y + 4); c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + w / 2, y - 34); c.lineTo(x + w + 4, y); c.closePath(); c.fill(); });
         c.fillRect(-80, -50, 160, 54);
@@ -492,7 +497,7 @@
         c.fillStyle = '#7fb1d6'; c.beginPath(); c.arc(0, 4, 16, Math.PI, 0); c.fill();
         c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-66, -84, 4, 70); c.fillRect(-14, -124, 4, 100);
         c.restore();
-        c.save(); c.translate(220, gy - 100);
+        c.save(); c.translate(LX(220), gy - 100);
         c.fillStyle = '#eef7ff'; c.beginPath(); c.arc(0, 0, 34, Math.PI, 0); c.fill();
         c.strokeStyle = '#b8d4ea'; c.lineWidth = 1.5; for (let i = 1; i < 4; i++) { c.beginPath(); c.arc(0, 0, 34, Math.PI + i * 0.1, -i * 0.1); c.stroke(); }
         for (let r = 8; r < 34; r += 9) { c.beginPath(); c.moveTo(-Math.sqrt(34 * 34 - r * r), -r); c.lineTo(Math.sqrt(34 * 34 - r * r), -r); c.stroke(); }
@@ -502,7 +507,7 @@
       }
       case 'volcano': {
         // Huge volcano with lava rivers (smoke + glow animated)
-        c.save(); c.translate(500, gy - 70);
+        c.save(); c.translate(LX(500), gy - 70);
         const g = c.createLinearGradient(0, -260, 0, 0); g.addColorStop(0, '#4a2a34'); g.addColorStop(1, '#2a1620');
         c.fillStyle = g; c.beginPath(); c.moveTo(-330, 10); c.quadraticCurveTo(-150, -150, -60, -250); c.lineTo(60, -250); c.quadraticCurveTo(150, -150, 330, 10); c.closePath(); c.fill();
         c.strokeStyle = '#ff7a1f'; c.lineWidth = 5; c.lineJoin = 'round';
@@ -518,16 +523,16 @@
   // Animated landmark parts, drawn every frame at the mid-layer parallax offset.
   function drawLandmarksDynamic(ctx, ox, oy) {
     const gy = map.groundY, t = time / 60;
-    ctx.save(); ctx.translate(ox, oy);
+    ctx.save(); ctx.translate(ox + BG_MX, oy + BG_MY);
     switch (map.theme) {
       case 'meadow': {
-        ctx.save(); ctx.translate(820 + 60, gy - 120 - 66); ctx.rotate(t * 0.9);
+        ctx.save(); ctx.translate(LX(820), gy - 120 - 66); ctx.rotate(t * 0.9);
         for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillStyle = '#f4ecdc'; ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(3, -5, 44, 10); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(47, 0); ctx.stroke(); }
         ctx.fillStyle = '#6a4a30'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore(); break;
       }
       case 'jungle': {
-        const x0 = 500 + 60 - 24, y0 = gy - 116 - 150, h = 150;
+        const x0 = LX(500) - 24, y0 = gy - 116 - 150, h = 150;
         const g = ctx.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, '#bff0ff'); g.addColorStop(1, '#6cc8e8');
         ctx.fillStyle = g; ctx.fillRect(x0, y0, 48, h);
         ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
@@ -536,7 +541,7 @@
         break;
       }
       case 'islands': {
-        const bx = 905 + 60, by = gy - 60 - 117;
+        const bx = LX(905), by = gy - 60 - 117;
         ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.sin(t * 0.6) * 0.9 + Math.PI);
         const g = ctx.createLinearGradient(0, 0, 260, 0); g.addColorStop(0, 'rgba(255,240,170,.45)'); g.addColorStop(1, 'rgba(255,240,170,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(260, -30); ctx.lineTo(260, 30); ctx.closePath(); ctx.fill();
@@ -544,11 +549,11 @@
       }
       case 'winter': {
         ctx.fillStyle = 'rgba(255,255,255,.8)';
-        for (let i = 0; i < 4; i++) { const a = t * 2 + i * 1.6; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(a); MB.FX.drawStar(ctx, 760 + 60 - 70 + i * 45, gy - 110 - 100 + Math.sin(i * 3) * 20, 3.5, '#ffffff', a); }
+        for (let i = 0; i < 4; i++) { const a = t * 2 + i * 1.6; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(a); MB.FX.drawStar(ctx, LX(760) - 70 + i * 45, gy - 110 - 100 + Math.sin(i * 3) * 20, 3.5, '#ffffff', a); }
         ctx.globalAlpha = 1; break;
       }
       case 'volcano': {
-        const cx = 500 + 60, cy = gy - 70 - 252;
+        const cx = LX(500), cy = gy - 70 - 252;
         for (let i = 0; i < 7; i++) {
           const k = ((t * 0.18 + i / 7) % 1);
           ctx.fillStyle = 'rgba(70,55,60,' + (0.55 * (1 - k)) + ')';
@@ -644,14 +649,14 @@
     time++;
     updateMovers();
     updateProps();
-    for (const cl of clouds) { cl.x += cl.v + wind * 25; if (cl.x < -170) cl.x = W + 130; if (cl.x > W + 140) { cl.x = -160; cl.y = 40 + Math.random() * 170; } }
+    for (const cl of clouds) { cl.x += cl.v + wind * 25; if (cl.x < -170) cl.x = W + 130; if (cl.x > W + 140) { cl.x = -160; cl.y = 120 + Math.random() * 380; } }
     for (let i = 0; i < ambient.length; i++) {
       const a = ambient[i]; a.t += 0.05;
       if (theme.ambient === 'snow') { a.y += 0.5 * a.s + 0.25; a.x += Math.sin(a.t) * 0.35 + 0.15; if (a.y > H) ambient[i] = newAmbient(false); }
       else if (theme.ambient === 'leaf') { a.y += 0.45 * a.s; a.x += Math.sin(a.t * 0.8) * 0.8; if (a.y > map.groundY + 40) ambient[i] = newAmbient(false); }
       else if (theme.ambient === 'ember') { a.y -= 0.6 * a.s + 0.2; a.x += Math.sin(a.t) * 0.4; if (a.y < -10) ambient[i] = newAmbient(false); }
       else if (theme.ambient === 'bird') { a.x += a.v; a.y += Math.sin(a.t * 0.5) * 0.2; if (a.x > W + 40) ambient[i] = newAmbient(false); }
-      else if (theme.ambient === 'butterfly') { a.x += Math.cos(a.t * 0.37) * 0.9; a.y += Math.sin(a.t * 0.51) * 0.6; if (a.x < -20) a.x = W + 10; if (a.x > W + 20) a.x = -10; a.y = Math.max(200, Math.min(map.groundY - 20, a.y)); }
+      else if (theme.ambient === 'butterfly') { a.x += Math.cos(a.t * 0.37) * 0.9; a.y += Math.sin(a.t * 0.51) * 0.6; if (a.x < -20) a.x = W + 10; if (a.x > W + 20) a.x = -10; a.y = Math.max(map.groundY - 300, Math.min(map.groundY - 20, a.y)); }
     }
   }
 
@@ -665,11 +670,14 @@
   // cam: {x, y} offset of the camera centre from the world centre (for parallax).
   function drawBack(ctx, cam) {
     ensureCaches();
-    const px = (f) => -60 + cam.x * f, py = (f) => cam.y * f;
-    ctx.drawImage(caches.sky, px(0.85), py(0.85), W + 120, H);
+    const px = (f) => -BG_MX + cam.x * f, py = (f) => -BG_MY + cam.y * f;
+    // Background layers are soft by design: cheap smoothing keeps big downscales fast.
+    const q = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'low';
+    ctx.drawImage(caches.sky, px(0.85), py(0.85), W + 2 * BG_MX, H + 2 * BG_MY);
     ctx.fillStyle = theme.cloud;
     for (const cl of clouds) if (cl.layer === 0) drawCloud(ctx, cl.x + cam.x * 0.8, cl.y + cam.y * 0.8, cl.s * 0.8);
-    ctx.drawImage(caches.mid, px(0.55), py(0.55), W + 120, H);
+    ctx.drawImage(caches.mid, px(0.55), py(0.55), W + 2 * BG_MX, H + 2 * BG_MY);
+    ctx.imageSmoothingQuality = q;
     drawLandmarksDynamic(ctx, px(0.55), py(0.55));
     for (const cl of clouds) if (cl.layer === 1) drawCloud(ctx, cl.x + cam.x * 0.6, cl.y + cam.y * 0.6, cl.s);
     if (theme.ambient === 'bird') {
@@ -759,8 +767,9 @@
       } else if (m.style === 'vine' || m.style === 'chain') {
         for (const f of [0.15, 0.85]) {
           const x = m.x + m.w * f;
-          if (m.style === 'vine') { ctx.strokeStyle = '#2e7d22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, -10); for (let y = 0; y < m.y; y += 20) ctx.lineTo(x + Math.sin(y * 0.08 + t) * 2, y); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.fillStyle = '#4fae2c'; for (let y = 20; y < m.y; y += 34) { ctx.beginPath(); ctx.ellipse(x + 5, y, 5, 2.4, 0.5, 0, Math.PI * 2); ctx.fill(); } }
-          else { ctx.strokeStyle = '#5a5458'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.setLineDash([]); }
+          const topY = Math.max(-10, m.by - (m.mdy || 0) - 240);
+          if (m.style === 'vine') { ctx.strokeStyle = '#2e7d22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, topY); for (let y = topY; y < m.y; y += 20) ctx.lineTo(x + Math.sin(y * 0.08 + t) * 2, y); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.fillStyle = '#4fae2c'; for (let y = topY + 20; y < m.y; y += 34) { ctx.beginPath(); ctx.ellipse(x + 5, y, 5, 2.4, 0.5, 0, Math.PI * 2); ctx.fill(); } }
+          else { ctx.strokeStyle = '#5a5458'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, m.y + 2); ctx.stroke(); ctx.setLineDash([]); }
         }
       } else if (m.style === 'raft') {
         ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(m.x + m.w * (0.2 + k * 0.3), m.y + 40 + Math.sin(t * 3 + k) * 2, 12, 3, 0, 0, Math.PI * 2); ctx.fill(); }

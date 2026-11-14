@@ -94,6 +94,14 @@ Tuck, Rocco, Ozzie and Kira are cut straight from the reference sheet in `assets
 
 Every blast, fire patch and swarm can hurt both fighters. Kits: Balanced, Demolition, Grenadier, Gunner and **Chaos** (specials-heavy). Ammo crates give basic ammo plus one random special.
 
+## Camera and arena size
+The arenas are 1600×896 world units (60% larger than the screen). The camera frames both fighters, plus any shot in flight and any meteor warning:
+- When the fighters are far apart, it zooms out up to the whole arena.
+- When they close in, it zooms in up to 1.35×.
+- It always keeps the action below the HUD.
+
+Turning off **Settings → Camera motion** locks the view to the whole arena. Arena layouts in `src/config.js` are authored on the original 1000-wide grid and converted automatically (`upgradeMaps`); each map's `extra` block adds content in the larger sky area using world coordinates.
+
 ## Arenas
 | Arena | Features |
 |---|---|

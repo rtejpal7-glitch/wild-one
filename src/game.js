@@ -79,9 +79,11 @@
     MB.World.load(MB.MAPS.find(m => m.id === mapId) || MB.MAPS[0]);
     MB.Combat.reset(); MB.FX.clear();
     G.players = [makePlayer(1, c1 || 'milo', 'balanced'), makePlayer(2, c2 || 'bao', 'balanced')];
-    G.players[0].x = 640; G.players[1].x = 840; G.players[1].facing = -1;
+    G.players[0].x = MB.W / 2 + 140; G.players[1].x = MB.W / 2 + 340; G.players[1].facing = -1;
     G.players.forEach(p => { p.aim = 18; });
     G.pickups = []; G.banner = null; G.paused = false;
+    G.players.forEach(p => { const t = MB.World.colTop(p.x + p.w / 2); if (t !== null) p.y = t - p.h; });
+    if (MB.Camera) MB.Camera.snap();
   }
 
   function beginTurn(id, reason) {

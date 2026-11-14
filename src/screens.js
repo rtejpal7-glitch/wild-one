@@ -143,7 +143,7 @@
         const G = MB.Game, m = G.matchResult;
         if (m.draw) MB.Audio.play('draw');
         else if (G.mode === 'cpu' && G.playerById(m.winner).isCPU) MB.Audio.play('defeat');
-        else { MB.Audio.play('victory'); MB.FX.confetti(0, MB.W, -20, 120); }
+        else { MB.Audio.play('victory'); { const v = MB.Camera.view(); MB.FX.confetti(v.x0, v.x1, v.y0 - 20, 140); } }
       },
       act: { rematch: () => { hideAll(); MB.Game.startMatch(MB.Game.setup); enterGame(); }, setup: () => { setup = MB.Game.setup; stack = ['title']; current = null; MB.Game.startDemo(setup.mapId, setup.p1.charId, setup.p2.charId); go('characters', { replace: true }); stack = ['title']; }, menu: () => toTitle() },
       keys: { restart: 'rematch', confirm: 'rematch' }, back: null, tone: 'soft'
@@ -330,7 +330,7 @@
   // Context-free actions (pause, help, mute, arsenal) dispatched by the input manager.
   MB.Input.on('global', (action) => {
     const G = MB.Game;
-    if (action === 'mute') { const m = MB.Audio.toggleMute(); MB.FX.floatText(MB.W / 2, 60, m ? 'SOUND OFF' : 'SOUND ON', '#ffffff', 16); }
+    if (action === 'mute') { const m = MB.Audio.toggleMute(); MB.HUD.toast(m ? 'SOUND OFF' : 'SOUND ON'); }
     else if (action === 'help') openHelp();
     else if (action === 'pause') { if (MB.Arsenal.isOpen()) MB.Arsenal.close(); else pause(); }
     else if (action === 'arsenal') MB.Arsenal.toggle();

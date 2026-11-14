@@ -4,8 +4,10 @@ window.MB = window.MB || {};
 (function (MB) {
   'use strict';
 
-  MB.W = 1000;               // logical canvas width (world units)
-  MB.H = 560;                // logical canvas height
+  MB.VW = 1000;              // logical SCREEN width (HUD, menus, canvas)
+  MB.VH = 560;               // logical SCREEN height
+  MB.W = 1600;               // WORLD width (arena); the camera zooms between the fighters
+  MB.H = 896;                // WORLD height (same 16:9 shape, so fully zoomed out shows it all)
   MB.STEP_MS = 1000 / 60;    // fixed simulation step; every physics rule is tuned per step
   MB.GRAVITY = 0.55;         // player gravity per step
   MB.TURN_DURATION = 15000;  // ms of free action per turn
@@ -199,16 +201,18 @@ window.MB = window.MB || {};
     // props: explosive barrels (x), bounce pads (x), portal pairs [ax, ay, bx, by]. decor is cosmetic.
     {
       id: 'meadow', name: 'Sunny Meadow', desc: 'Hills, a balloon platform, a bounce mushroom and TNT.',
+      extra: { platforms: [{ x: 290, y: 520, w: 130 }, { x: 1180, y: 500, w: 140 }], barrels: [1060] },
       theme: 'meadow', friction: 1, groundY: 492, hills: [[18, 620, 0.6], [7, 210, 1.9]],
       ground: [{ x: 0, w: 1000 }],
       platforms: [{ x: 190, y: 380, w: 170 }, { x: 430, y: 250, w: 130, move: { dx: 120, period: 7, style: 'balloon' } }, { x: 640, y: 372, w: 160 }, { x: 815, y: 296, w: 120 }, { x: 40, y: 300, w: 100 }],
       wind: 0.012,
-      props: { barrels: [470, 525], springs: [605] },
+      props: { barrels: [470, 505], springs: [605] },
       decor: [{ type: 'fence', x: 14 }, { type: 'bush', x: 170 }, { type: 'hay', x: 395 }, { type: 'sign', x: 700 }, { type: 'bush', x: 772 }, { type: 'rock', x: 955 }],
       spawns: [100, 895]
     },
     {
       id: 'jungle', name: 'Tropical Jungle', desc: 'Temple ruins, a vine elevator and launch mushrooms.',
+      extra: { platforms: [{ x: 400, y: 505, w: 120 }, { x: 1140, y: 470, w: 120 }], springs: [1260] },
       theme: 'jungle', friction: 1, groundY: 496, hills: [[22, 500, 2.4], [8, 170, 0.3]],
       ground: [{ x: 0, w: 1000 }],
       platforms: [{ x: 150, y: 392, w: 150 }, { x: 330, y: 300, w: 110 }, { x: 485, y: 330, w: 90, move: { dy: 95, period: 6, style: 'vine' } }, { x: 600, y: 240, w: 120 }, { x: 700, y: 346, w: 140 }, { x: 60, y: 290, w: 95 }, { x: 860, y: 258, w: 100 }],
@@ -219,6 +223,7 @@ window.MB = window.MB || {};
     },
     {
       id: 'islands', name: 'Sunset Islands', desc: 'Three beaches, drifting rafts and a pair of portals. Breezy!',
+      extra: { platforms: [{ x: 560, y: 505, w: 120 }, { x: 960, y: 495, w: 120 }] },
       theme: 'islands', friction: 1, groundY: 486, hills: [[9, 260, 0.5]],
       ground: [{ x: 0, w: 290 }, { x: 385, w: 230 }, { x: 710, w: 290 }],
       platforms: [{ x: 440, y: 292, w: 125 }, { x: 290, y: 448, w: 90, move: { dx: 55, period: 5, style: 'raft' } }, { x: 625, y: 448, w: 80, move: { dx: 50, period: 5.5, phase: 1.6, style: 'raft' } }, { x: 230, y: 350, w: 130 }, { x: 640, y: 350, w: 130 }, { x: 70, y: 325, w: 110 }, { x: 830, y: 312, w: 110 }],
@@ -229,25 +234,56 @@ window.MB = window.MB || {};
     },
     {
       id: 'winter', name: 'Winter Arena', desc: 'Slippery hills, gusty wind and a drifting balloon deck.',
+      extra: { platforms: [{ x: 250, y: 520, w: 120 }, { x: 1230, y: 515, w: 120 }], barrels: [1000] },
       theme: 'winter', friction: 0.22, groundY: 494, hills: [[20, 560, 1.2], [6, 190, 2.7]],
       ground: [{ x: 0, w: 1000 }],
       platforms: [{ x: 170, y: 375, w: 150 }, { x: 430, y: 300, w: 140, move: { dx: 150, period: 9, style: 'balloon' } }, { x: 680, y: 375, w: 150 }, { x: 40, y: 282, w: 100 }, { x: 860, y: 282, w: 100 }],
       wind: 0.018,
-      props: { barrels: [470, 530, 762], springs: [305] },
+      props: { barrels: [470, 505, 762], springs: [305] },
       decor: [{ type: 'pine', x: 22 }, { type: 'snowman', x: 205 }, { type: 'crystal', x: 385 }, { type: 'pine', x: 625 }, { type: 'snowman', x: 860, flip: true }, { type: 'crystal', x: 975 }],
       spawns: [90, 900]
     },
     {
       id: 'volcano', name: 'Lava Crater', desc: 'Lava lake, a chained shuttle rock and meteor showers.',
+      extra: { platforms: [{ x: 620, y: 470, w: 110 }, { x: 870, y: 470, w: 110 }] },
       theme: 'volcano', friction: 1, groundY: 490, hills: [[10, 280, 1.1], [5, 120, 0.2]],
       ground: [{ x: 0, w: 320 }, { x: 420, w: 170 }, { x: 690, w: 310 }],
       platforms: [{ x: 150, y: 378, w: 130 }, { x: 445, y: 300, w: 110, move: { dx: 160, period: 8, style: 'chain' } }, { x: 730, y: 378, w: 130 }, { x: 60, y: 282, w: 90 }, { x: 860, y: 282, w: 90 }, { x: 330, y: 220, w: 80 }, { x: 590, y: 220, w: 80 }],
-      wind: 0.014, meteors: 2,
+      wind: 0.014, meteors: 3,
       props: { barrels: [245, 505], springs: [775], portals: [[370, 425, 640, 425]] },
       decor: [{ type: 'lavarock', x: 125 }, { type: 'skull', x: 290 }, { type: 'lavarock', x: 455 }, { type: 'skull', x: 720 }, { type: 'lavarock', x: 850 }, { type: 'lavarock', x: 975 }],
       spawns: [80, 920]
     }
   ];
+
+  // Layouts above are authored on the original 1000x560 grid. Convert them to the larger
+  // world: stretch horizontally, move everything down into the taller world (new sky space
+  // on top), keep sea/lava gaps jumpable, then add each map's extra high platforms.
+  (function upgradeMaps() {
+    const SX = MB.W / 1000, DY = MB.H - 560;
+    for (const m of MB.MAPS) {
+      m.groundY += DY;
+      m.hills = (m.hills || []).map(([a, per, ph]) => [a, per * SX, ph]);
+      const segs = m.ground.map(g => ({ x0: g.x * SX, x1: (g.x + g.w) * SX, ox0: g.x, ox1: g.x + g.w }));
+      for (let k = 0; k + 1 < segs.length; k++) {
+        const oldGap = segs[k + 1].ox0 - segs[k].ox1, gap = segs[k + 1].x0 - segs[k].x1, want = oldGap * 1.15;
+        if (gap > want) { const d = (gap - want) / 2; segs[k].x1 += d; segs[k + 1].x0 -= d; }
+      }
+      m.ground = segs.map(g => ({ x: Math.round(g.x0), w: Math.round(g.x1 - g.x0) }));
+      m.platforms = m.platforms.map(p => Object.assign({}, p, { x: Math.round(p.x * SX), y: p.y + DY, w: Math.round(p.w * SX) },
+        p.move ? { move: Object.assign({}, p.move, { dx: (p.move.dx || 0) * SX }) } : {}));
+      const pr = m.props || (m.props = {});
+      pr.barrels = (pr.barrels || []).map(x => x * SX);
+      pr.springs = (pr.springs || []).map(x => x * SX);
+      pr.portals = (pr.portals || []).map(([ax, ay, bx, by]) => [ax * SX, ay + DY, bx * SX, by + DY]);
+      m.decor = (m.decor || []).map(d => Object.assign({}, d, { x: d.x * SX }));
+      m.spawns = m.spawns.map(x => x * SX);
+      const ex = m.extra || {};
+      m.platforms.push(...(ex.platforms || []));
+      pr.barrels.push(...(ex.barrels || []));
+      pr.springs.push(...(ex.springs || []));
+    }
+  })();
 
   // ------------------------------------------------------------------ input
   // Bindings use KeyboardEvent.code so they are independent of Shift/Caps/layout.

@@ -3,7 +3,7 @@
 // approved components; this module fixes their behaviour and adds transitions.
 (function (MB) {
   'use strict';
-  const W = MB.W, H = MB.H, TAU = Math.PI * 2;
+  const W = MB.VW, H = MB.VH, TAU = Math.PI * 2; // HUD works in screen coordinates
   const FONT = '"Lilita One", "Arial Black", Impact, system-ui, sans-serif';
   let hover = null; // {playerId, index}
   const disp = {};   // per-player smoothed HP values
@@ -251,15 +251,6 @@
         ctx.restore();
       }
     }
-    // Off-screen projectile marker (shots can fly above the top of the arena).
-    for (const b of MB.Combat.projectiles) {
-      if (b.y >= -4) continue;
-      const x = Math.max(12, Math.min(W - 12, b.x));
-      ctx.save(); ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#13213a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x - 7, 16); ctx.lineTo(x + 7, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#13213a'; ctx.fillText(Math.round(-b.y) + 'm', x, 28);
-      ctx.restore();
-    }
   }
 
   // Trajectory guide (dotted arc + impact marker + blast radius), drawn in world space.
@@ -359,7 +350,24 @@
     ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
+  // Screen-space announcements (e.g. meteor showers), stacked under the scoreboard.
+  const toasts = [];
+  function toast(text, color) { toasts.push({ text, color: color || '#ffffff', t: 0 }); }
+  function drawToasts(ctx) {
+    let y = 196;
+    for (let i = toasts.length - 1; i >= 0; i--) {
+      const q = toasts[i]; q.t += 16.7;
+      if (q.t > 2200) { toasts.splice(i, 1); continue; }
+      const a = q.t < 200 ? q.t / 200 : q.t > 1800 ? (2200 - q.t) / 400 : 1;
+      ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 22px ' + FONT; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#13213a';
+      ctx.strokeText(q.text, W / 2, y); ctx.fillStyle = q.color; ctx.fillText(q.text, W / 2, y);
+      ctx.restore(); y += 28;
+    }
+  }
+
   function draw(ctx, G) {
+    drawToasts(ctx);
     if (G.mode === 'demo') return;
     windHud(ctx, G);
     healthPanel(ctx, 14, 12, G.players[0], false, G);
@@ -384,5 +392,5 @@
     return true;
   }
 
-  MB.HUD = { draw, worldOverlays, trajectory, pointer, deckLayout, hitDeck, resetRound() { for (const k in disp) delete disp[k]; } };
+  MB.HUD = { draw, toast, worldOverlays, trajectory, pointer, deckLayout, hitDeck, resetRound() { for (const k in disp) delete disp[k]; } };
 })(window.MB);
