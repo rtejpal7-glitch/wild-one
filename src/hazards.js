@@ -70,7 +70,8 @@
     if (p.hp <= 0 || p.invuln > 0 || dmg <= 0) return;
     const before = p.hp;
     MB.Combat.applyDamage(p, dmg, game, { color });
-    if (ownerId && ownerId !== p.id) { const o = game.playerById(ownerId); if (o) o.stats.damage += before - p.hp; }
+    if (ownerId && ownerId !== p.id) { const o = game.playerById(ownerId); if (o) { o.stats.damage += before - p.hp; MB.Game.addMeter(o, (before - p.hp) * MB.SPECIAL_METER.perDamage); } }
+    if (ownerId !== p.id) MB.Game.addMeter(p, (before - p.hp) * MB.SPECIAL_METER.perDamageTaken);
   }
 
   // ---------------------------------------------------------------- fire patches

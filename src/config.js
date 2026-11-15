@@ -175,6 +175,38 @@ window.MB = window.MB || {};
     }
   ];
 
+  // ------------------------------------------------------------------ special attacks
+  // One signature move per fighter, unlocked by filling the Special meter (F to arm, Space to fire).
+  // kind = projectile behaviour (see physics/combat); type 'rocket' = explodes on impact.
+  MB.SPECIAL_METER = { max: 100, perDamage: 1.1, perShot: 6, perDamageTaken: 0.5 };
+  const H_ = 'assets/weapons/held/';
+  MB.SPECIALS = {
+    milo: { id: 'banana', name: 'Banana Barrage', kind: 'banana', type: 'rocket', special: true,
+      speed: 8.6, gravity: 0.28, radius: 46, damage: 22, projectileR: 8, color: '#ffd23f', shake: 0.45, recoil: 0,
+      desc: 'A banana bunch that splits into 5 exploding bananas.',
+      held: { src: H_ + 'special-banana.svg', vb: [100, 110], scale: 0.17, pivot: [50, 62], rear: [50, 70], muzzle: [50, 62], twoHanded: false, holdOut: 9 } },
+    bao: { id: 'bamboo', name: 'Bamboo Lance', kind: 'bamboo', type: 'rocket', special: true,
+      speed: 15, gravity: 0.07, radius: 34, damage: 58, blastMul: 0.45, pierce: true, windK: 0.15, projectileR: 5, color: '#9be05a', shake: 0.55, recoil: 3,
+      desc: 'Lightning-fast spear that flies through floating platforms. 58 on a direct hit.',
+      held: { src: H_ + 'special-bamboo.svg', vb: [240, 60], scale: 0.27, pivot: [110, 30], rear: [86, 34], front: [146, 33], muzzle: [238, 30], back: [4, 30], twoHanded: true } },
+    tuck: { id: 'shellshock', name: 'Shell Shock', kind: 'shell', type: 'rocket', special: true,
+      speed: 9.6, gravity: 0.3, radius: 115, damage: 55, blastMul: 0.85, projectileR: 9, color: '#e8b25a', shake: 0.9, recoil: 6,
+      desc: 'A massive shell-mortar with a huge blast and crater.',
+      held: { src: H_ + 'special-mortar.svg', vb: [240, 100], scale: 0.25, pivot: [100, 50], rear: [90, 70], front: [150, 70], muzzle: [232, 50], back: [20, 50], twoHanded: true } },
+    rocco: { id: 'stomp', name: 'Thunder Stomp', kind: 'quake', type: 'rocket', special: true,
+      speed: 7, life: 150, radius: 48, damage: 52, knock: 1.6, projectileR: 14, color: '#c9a77a', shake: 0.8, recoil: 5, windK: 0,
+      desc: 'Hammer slam: a shockwave rolls along the ground and blasts the first fighter it reaches.',
+      held: { src: H_ + 'special-hammer.svg', vb: [240, 100], scale: 0.24, pivot: [96, 50], rear: [60, 50], front: [130, 50], muzzle: [200, 50], back: [10, 50], twoHanded: true } },
+    ozzie: { id: 'feathers', name: 'Feather Storm', kind: 'feather', type: 'rocket', special: true,
+      speed: 12.5, gravity: 0.07, radius: 16, damage: 9, count: 10, fanDeg: 14, burstInterval: 2, projectileR: 3, windK: 0.5, color: '#f2eef8', shake: 0.15, recoil: 1,
+      desc: 'A fan of 10 razor feathers. Up close, all of them hit.',
+      held: { src: H_ + 'special-feathers.svg', vb: [100, 100], scale: 0.17, pivot: [50, 60], rear: [50, 84], muzzle: [50, 50], twoHanded: false, holdOut: 9 } },
+    kira: { id: 'boomerang', name: 'Mega Boomerang', kind: 'boomerang', type: 'rocket', special: true,
+      speed: 11.5, dec: 0.2, curve: 0.03, life: 170, radius: 0, damage: 40, knock: 1.6, projectileR: 10, color: '#ff9a3d', shake: 0.3, recoil: 0, windK: 0,
+      desc: 'Flies out and comes back: can hit on the way out AND on the way back (40 each).',
+      held: { src: H_ + 'special-boomerang.svg', vb: [100, 100], scale: 0.16, pivot: [50, 50], rear: [50, 56], muzzle: [50, 50], twoHanded: false, holdOut: 9 } }
+  };
+
   // Starting ammo presets ("weapon selection" before a match). Order follows WEAPONS.
   MB.LOADOUTS = [
     // ammo order: rocket, grenade, minigun, napalm, beehive, crazy ball, frost
@@ -304,6 +336,7 @@ window.MB = window.MB || {};
     weapon6: ['Digit6', 'Numpad6'],
     weapon7: ['Digit7', 'Numpad7'],
     arsenal: ['Tab', 'KeyE'],
+    special: ['KeyF'],
     pause: ['Escape', 'KeyP'],
     help: ['KeyH'],
     confirm: ['Enter', 'NumpadEnter'],

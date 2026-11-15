@@ -46,7 +46,7 @@
   // ------------------------------------------------------------------ camera
   const Z_MIN = Math.max(VW / W, VH / H); // fully zoomed out = the whole arena
   const Z_MAX = 1.35;                      // closest zoom when fighters are side by side
-  const HUD_TOP = 178;                     // screen px covered by health panels / weapon cards
+  const HUD_TOP = 192;                     // screen px covered by health panels / weapon cards
   function clampCam(cx, cy, z) {
     const hw = VW / 2 / z, hh = VH / 2 / z;
     return [Math.max(hw, Math.min(W - hw, cx)), Math.max(hh, Math.min(H - hh, cy))];
@@ -138,7 +138,43 @@
 
   function drawProjectile(b) {
     ctx.save(); ctx.translate(b.x, b.y);
-    if (b.kind === 'meteor') {
+    if (b.kind === 'banana' || b.kind === 'bananalet') {
+      ctx.rotate((b.spin || 0) + b.age * 0.25);
+      const s = b.kind === 'banana' ? 1.5 : 1;
+      ctx.scale(s, s);
+      ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#142238'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-8, -3); ctx.quadraticCurveTo(0, 6, 8, -3); ctx.quadraticCurveTo(0, 2, -8, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7a5530'; ctx.fillRect(7, -5, 3, 3);
+      if (b.kind === 'banana') { ctx.rotate(1.2); ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.moveTo(-7, -2); ctx.quadraticCurveTo(0, 6, 7, -2); ctx.quadraticCurveTo(0, 2, -7, -2); ctx.fill(); ctx.stroke(); }
+    } else if (b.kind === 'bamboo') {
+      ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.fillStyle = '#6cbf2c'; ctx.strokeStyle = '#142238'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(-30, -2.5, 30, 5, 2.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(10, 0); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#2e6a14'; ctx.beginPath(); ctx.moveTo(-20, -2.5); ctx.lineTo(-20, 2.5); ctx.moveTo(-10, -2.5); ctx.lineTo(-10, 2.5); ctx.stroke();
+    } else if (b.kind === 'shell') {
+      ctx.rotate(b.age * 0.2);
+      const g = ctx.createRadialGradient(-3, -3, 2, 0, 0, 11); g.addColorStop(0, '#f0c27a'); g.addColorStop(1, '#7a4a1c');
+      ctx.fillStyle = g; ctx.strokeStyle = '#3a2008'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#6e4318'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); } ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, TAU); ctx.stroke();
+    } else if (b.kind === 'quake') {
+      // Rolling shockwave: a dust wall with rocks and a bright crack line.
+      const dir = Math.sign(b.vx) || 1, t = b.age;
+      ctx.translate(0, 0);
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = ['rgba(201,167,122,.85)', 'rgba(170,135,95,.8)', 'rgba(230,205,160,.75)', 'rgba(140,110,80,.8)'][k]; ctx.beginPath(); ctx.arc(-dir * k * 7, -10 - k * 4 - Math.sin(t * 0.5 + k) * 3, 12 - k * 1.5, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#7a5a40'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(dir * 4 - k * dir * 6, -26 - ((t * 3 + k * 9) % 18), 2.5, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = '#ffe36e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-dir * 34, 0); ctx.lineTo(-dir * 24, -3); ctx.lineTo(-dir * 14, 1); ctx.lineTo(0, -2); ctx.stroke();
+    } else if (b.kind === 'feather') {
+      ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.fillStyle = ['#c79bff', '#f2eef8', '#ff9ad5', '#9fe8ff'][Math.abs(b.rs) % 4]; ctx.strokeStyle = '#142238'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(8, 0); ctx.quadraticCurveTo(0, -4, -9, 0); ctx.quadraticCurveTo(0, 4, 8, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-11, 0); ctx.stroke();
+    } else if (b.kind === 'boomerang') {
+      const img = MB.Assets.image(b.weapon.held.src);
+      ctx.rotate(b.spin || 0);
+      if (MB.Assets.ready(img)) ctx.drawImage(img, -12, -12, 24, 24);
+    } else if (b.kind === 'meteor') {
       ctx.rotate(performance.now() / 120);
       const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 16); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,90,30,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
@@ -207,6 +243,14 @@
     for (const p of order) {
       if (p.y > H + 60) continue;
       MB.Rig.animate(p, realDt);
+      if ((p.specialArmed || p.meter >= MB.SPECIAL_METER.max) && p.hp > 0 && G.mode !== 'demo') {
+        const t = performance.now() / 1000, cx = p.x + p.w / 2, cy = p.y + p.h / 2 - 6, k = p.specialArmed ? 1 : 0.45;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, 52); g.addColorStop(0, 'rgba(255,220,90,' + (0.35 * k) + ')'); g.addColorStop(1, 'rgba(255,120,200,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 52 + Math.sin(t * 6) * 4, 0, TAU); ctx.fill();
+        ctx.restore();
+        if (Math.random() < 0.25 * k) MB.FX.burst(cx + (Math.random() - 0.5) * p.w, p.y + Math.random() * p.h, { kind: 'star', count: 1, colors: ['#ffe36e', '#ffffff', '#ff9ad5'], speed: 0.6, life: 26, size: 2.5, gravity: -0.03 });
+      }
       const blink = p.invuln > 0 && Math.floor(p.invuln / 90) % 2 === 0;
       MB.Rig.drawCharacter(ctx, p, blink ? { alpha: 0.45 } : {});
       if (p.flash > 0) MB.Rig.drawFlash(ctx, p, Math.min(1, p.flash) * 0.85);

@@ -16,13 +16,28 @@
     const spawn = MB.Combat.spawnFor(p, weapon, aim, facing, 0, seed);
     const sim = MB.Physics.simulate(spawn, MB.World.solids, [enemy], 520);
     const e = sim.end;
+    if (e.type === 'split' && sim.last) {
+      // Banana Barrage: add up the five bananas.
+      let tot = 0, dm = 0, self = 0;
+      for (const ch of MB.Combat.splitChildren(sim.last)) {
+        const r = MB.Physics.simulate(ch, MB.World.solids, [enemy], 300).end;
+        if (r.type === 'out' || r.type === 'timeout') continue;
+        const w = ch.weapon;
+        dm += r.type === 'hit' ? w.damage : MB.Physics.blastDamage(w, MB.Physics.blastFalloff(w.radius, r.x, r.y, enemy));
+        self += Math.round(MB.Physics.blastDamage(w, MB.Physics.blastFalloff(w.radius, r.x, r.y, p)) * 0.5);
+      }
+      tot = dm + (dm >= enemy.hp ? 25 : 0) - self * 1.8 - (self >= p.hp ? 200 : 0);
+      return { score: tot, sim, dmgE: dm };
+    }
     if (e.type === 'out' || e.type === 'timeout') return { score: -10, sim, dmgE: 0 };
     const fall = (q) => MB.Physics.blastFalloff(weapon.radius, e.x, e.y, q);
-    let dmgE = e.type === 'hit' ? weapon.damage : MB.Physics.blastDamage(weapon, fall(enemy));
+    let dmgE = e.type === 'hit' ? weapon.damage : Math.round(MB.Physics.blastDamage(weapon, fall(enemy)) * (weapon.blastMul || 1));
     let dmgS = Math.round(MB.Physics.blastDamage(weapon, fall(p)) * 0.5);
     const [ex, ey] = centre(enemy), [sx, sy] = centre(p);
     const dE = Math.hypot(ex - e.x, ey - e.y), dS = Math.hypot(sx - e.x, sy - e.y);
     if (weapon.type === 'burst') { dmgE *= weapon.burst * 0.7; dmgS *= weapon.burst * 0.7; }
+    if (weapon.kind === 'feather') { dmgE *= weapon.count * Math.max(0.25, 0.8 - dE / 900); dmgS = 0; }
+    if (weapon.kind === 'boomerang' && e.type === 'hit') dmgE *= 1.6; // likely to hit again on the way back
     if (weapon.type === 'hive') {
       // The swarm goes for whoever is nearest when it is released.
       dmgE = dE < dS ? Math.max(0, 16 - dE / 25) : 0; dmgS = dS <= dE ? 14 : 0;
@@ -39,8 +54,8 @@
     return { score: dmgE + kill - dmgS * 1.8 - lethalSelf + near, sim, dmgE };
   }
   function estimate(p, enemy, wi, aim, facing) {
-    const weapon = MB.WEAPONS[wi];
-    const scarcity = p.ammo[wi] <= 1 ? 2 : 0;
+    const weapon = wi === 'S' ? MB.SPECIALS[p.charId] : MB.WEAPONS[wi];
+    const scarcity = wi === 'S' ? -6 : (p.ammo[wi] <= 1 ? 2 : 0); // a ready special is worth using
     if (weapon.type !== 'crazy') { const r = estimateOne(p, enemy, weapon, aim, facing); r.score -= scarcity; return r; }
     // Crazy ball: average a few possible bounce sequences (it is a gamble).
     let tot = 0, dm = 0, last = null;
@@ -50,10 +65,13 @@
 
   function bestShot(p, enemy) {
     let best = null;
-    for (let wi = 0; wi < MB.WEAPONS.length; wi++) {
-      if (p.ammo[wi] <= 0) continue;
+    const keys = MB.WEAPONS.map((w, i) => i);
+    if (p.meter >= MB.SPECIAL_METER.max) keys.push('S');
+    for (const wi of keys) {
+      if (wi !== 'S' && p.ammo[wi] <= 0) continue;
+      const wdef = wi === 'S' ? MB.SPECIALS[p.charId] : MB.WEAPONS[wi];
       for (const facing of [1, -1]) {
-        for (let aim = -10; aim <= 85; aim += (MB.WEAPONS[wi].type === 'crazy' ? 7.5 : 2.5)) {
+        for (let aim = -10; aim <= 85; aim += (wdef.type === 'crazy' ? 7.5 : wdef.kind === 'quake' ? 200 : 2.5)) {
           const r = estimate(p, enemy, wi, aim, facing);
           if (!best || r.score > best.score) best = { score: r.score, wi, aim, facing, dmg: r.dmgE };
         }
@@ -144,7 +162,8 @@
   function actions(p, G) {
     if (!plan) return;
     if (plan.state === 'aim' && !plan.selected && plan.shot) {
-      if (p.weaponIndex !== plan.shot.wi) MB.Game.selectWeapon(p, plan.shot.wi);
+      if (plan.shot.wi === 'S') { if (!p.specialArmed) MB.Game.toggleSpecial(p); }
+      else { if (p.specialArmed) MB.Game.toggleSpecial(p); if (p.weaponIndex !== plan.shot.wi) MB.Game.selectWeapon(p, plan.shot.wi); }
       plan.selected = true;
     }
     if (plan.state === 'fire' && !plan.fired) {

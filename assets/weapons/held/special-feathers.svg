@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 100 100"><title>Feather fan (special)</title>
+<g stroke="#142238" stroke-width="3" stroke-linejoin="round">
+<path d="M50 88 Q20 60 14 22 Q34 30 50 88Z" fill="#c79bff"/>
+<path d="M50 88 Q34 52 38 10 Q54 26 50 88Z" fill="#f2eef8"/>
+<path d="M50 88 Q58 50 70 12 Q78 36 50 88Z" fill="#ff9ad5"/>
+<path d="M50 88 Q74 62 90 30 Q88 56 50 88Z" fill="#9fe8ff"/>
+</g>
+<g stroke="#5a5466" stroke-width="1.5" fill="none" opacity=".8"><path d="M50 88 L18 26 M50 88 L40 14 M50 88 L68 16 M50 88 L86 34"/></g>
+<circle cx="50" cy="86" r="7" fill="#ffd23f" stroke="#142238" stroke-width="3"/>
+</svg>

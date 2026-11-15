@@ -161,7 +161,52 @@
 
   // Advance one projectile by one fixed step. Returns an event or null.
   // targets: array of rects that can be hit directly (never the owner).
+  // Thunder Stomp shockwave: rolls along whatever surface it is on, following slopes.
+  function stepQuake(b, solids, targets) {
+    b.age++;
+    const nx = b.x + b.vx;
+    let top = null;
+    for (const s of solids) {
+      if (s.barrel || nx < s.x || nx > s.x + s.w) continue;
+      if (s.y >= b.y - 26 && s.y <= b.y + 40 && (top === null || s.y < top)) top = s.y;
+    }
+    if (top === null) return { type: 'impact', x: b.x, y: b.y - 12 }; // wall or edge
+    b.x = nx; b.y = top;
+    for (const t of targets) {
+      if (t.dead) continue;
+      if (b.x + 16 > t.x && b.x - 16 < t.x + t.w && b.y - 34 < t.y + t.h && b.y + 4 > t.y) return { type: 'hit', target: t, x: b.x, y: b.y - 14 };
+    }
+    if (b.x < 0 || b.x > MB.W) return { type: 'out', x: b.x, y: b.y };
+    if (b.age >= b.life) return { type: 'impact', x: b.x, y: b.y - 12 };
+    return null;
+  }
+  // Mega Boomerang: decelerates along its throw line, loops back, ignores terrain.
+  function stepBoomerang(b, targets) {
+    b.age++;
+    if (!b.leg && (b.vx * b.ux + b.vy * b.uy) <= 0) b.leg = 1; // turned around: coming back
+    if (!b.leg) { b.vx += -b.ux * b.dec + b.px * b.curve; b.vy += -b.uy * b.dec + b.py * b.curve; }
+    else {
+      // Home back toward the throw point, speeding up to a cap (retraces the outward line).
+      const dx = b.ox - b.x, dy = b.oy - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(11, Math.hypot(b.vx, b.vy) + 0.25);
+      b.vx += (dx / d * sp - b.vx) * 0.12; b.vy += (dy / d * sp - b.vy) * 0.12;
+    }
+    const sub = 3;
+    for (let i = 0; i < sub; i++) {
+      b.x += b.vx / sub; b.y += b.vy / sub;
+      for (const t of targets) {
+        if (t.dead || (b.skip && b.skip[t.id + ':' + b.leg])) continue;
+        if (circleRect(b.x, b.y, b.r, t)) return { type: 'hit', target: t, x: b.x, y: b.y };
+      }
+    }
+    b.spin = (b.spin || 0) + 0.45;
+    if (b.leg && Math.hypot(b.x - b.ox, b.y - b.oy) < 28) return { type: 'out', x: b.x, y: b.y, caught: true };
+    if (b.age >= b.life || b.y > MB.H + 60) return { type: 'out', x: b.x, y: b.y };
+    return null;
+  }
+
   function stepProjectile(b, solids, targets) {
+    if (b.kind === 'quake') return stepQuake(b, solids, targets);
+    if (b.kind === 'boomerang') return stepBoomerang(b, targets);
     const speed = Math.hypot(b.vx, b.vy + b.gravity);
     const sub = Math.max(1, Math.ceil(speed / 5));
     b.vy += b.gravity;
@@ -184,6 +229,7 @@
       }
       for (const s of solids) {
         if (b.x + b.r < s.x || b.x - b.r > s.x + s.w) continue;
+        if (b.pierce && !s.col) continue; // Bamboo Lance flies through floating platforms
         const c = circleRect(b.x, b.y, b.r, s);
         if (!c) continue;
         if (!b.bounce) { event = { type: 'impact', solid: s, x: b.x, y: b.y }; break; }
@@ -220,6 +266,7 @@
     if (b.pcd) b.pcd--;
     b.trail && b.trail.push(b.x, b.y);
     if (!event || event.type === 'bounce') {
+      if (b.kind === 'banana' && !b.split && b.age > 10 && b.vy > 0.6) return { type: 'split', x: b.x, y: b.y };
       if (b.fuse && b.age >= b.fuse) return { type: 'fuse', x: b.x, y: b.y };
       if (b.x < -60 || b.x > MB.W + 60 || b.y > MB.H + 60) return { type: 'out', x: b.x, y: b.y };
       if (b.age > 900) return { type: 'out', x: b.x, y: b.y };
@@ -245,7 +292,7 @@
       pts.push(b.x, b.y);
       if (!ev) continue;
       if (ev.type === 'bounce') { if (!bounces.length) firstBounce = pts.length; bounces.push(ev.x, ev.y); continue; }
-      return { pts, bounces, end: ev, steps: i + 1, firstBounce, breaks };
+      return { pts, bounces, end: ev, steps: i + 1, firstBounce, breaks, last: b };
     }
     return { pts, bounces, end: { type: 'timeout', x: b.x, y: b.y }, steps: maxSteps, firstBounce, breaks };
     } finally { if (movers) MB.World.setMoverTime(t0); }

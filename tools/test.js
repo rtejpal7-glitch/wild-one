@@ -458,6 +458,49 @@ const P1 = (p) => p.evaluate(() => { const q = MB.Game.players[0]; return { x: q
     await p.close();
   });
 
+  await run('specials', async () => {
+    const { p, errs } = await newGame(b);
+    // Meter fills from dealing damage; F does nothing until it is full.
+    await st(p, () => { const G = MB.Game; G.players[0].meter = 0; });
+    await p.keyboard.press('KeyF'); await p.waitForTimeout(80);
+    ok('F does nothing while the meter is not full', (await st(p, () => MB.Game.players[0].specialArmed)) === false);
+    await st(p, () => { const G = MB.Game, a = G.players[0], d = G.players[1]; d.x = a.x + 200; MB.Combat.explode(d.x + d.w / 2, d.y + 30, MB.WEAPONS[0], 1, d, null, G); });
+    const m1 = await st(p, () => Math.round(MB.Game.players[0].meter));
+    ok('Dealing damage fills the Special meter', m1 >= 30, 'meter=' + m1);
+    // Full meter -> F arms, Space fires the special, meter resets, no ammo spent
+    await st(p, () => { const G = MB.Game; G.players.forEach(q => q.hp = 100); const a = G.players[0], d = G.players[1]; a.meter = 100; MB.World.wind = 0; d.x = a.x + 230; d.y = MB.World.colTop(d.x + 20) - d.h; a.facing = 1; G.turnTime = 15000; });
+    await p.keyboard.press('KeyF'); await p.waitForTimeout(80);
+    const armed = await st(p, () => MB.Game.players[0].specialArmed);
+    ok('F arms the special when the meter is full', armed === true);
+    await st(p, () => { const G = MB.Game, a = G.players[0], d = G.players[1]; let best = 20, bd = 1e9; for (let aim = -5; aim <= 80; aim++) { a.aim = aim; const e = MB.Combat.preview(a, G).sim.end; const dd = Math.hypot(e.x - (d.x + d.w / 2), e.y - (d.y + d.h / 2)); if (dd < bd) { bd = dd; best = aim; } } a.aim = best; window.__ammo = a.ammo.join(); });
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => MB.Combat.idle() && MB.Combat.projectiles.length === 0, null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    const r = await st(p, () => { const a = MB.Game.players[0], d = MB.Game.players[1]; return { meter: a.meter, armed: a.specialArmed, ammoSame: a.ammo.join() === window.__ammo, dealt: 100 - d.hp }; });
+    ok('Firing the special empties the meter and spends no ammo', r.meter === 0 && !r.armed && r.ammoSame, JSON.stringify(r));
+    // Every fighter's special works and deals big damage
+    for (const ch of ['milo', 'bao', 'tuck', 'rocco', 'ozzie', 'kira']) {
+      await st(p, (ch) => { const s2 = { mode: 'pvp', p1: { charId: ch, loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'meadow', bestOf: 3, cpuLevel: 'normal' }; MB.Game.startMatch(s2); }, ch);
+      await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+      await st(p, () => { const G = MB.Game; G.beginTurn(1); MB.World.wind = 0; const a = G.players[0], d = G.players[1]; a.x = 1150; a.y = MB.World.colTop(1170) - a.h; d.x = 1380; d.y = MB.World.colTop(1400) - d.h; a.facing = 1; a.meter = 100; a.specialArmed = true; let best = 20, bd = 1e9; for (let aim = -5; aim <= 80; aim++) { a.aim = aim; const e = MB.Combat.preview(a, G).sim.end; const dd = Math.hypot(e.x - (d.x + d.w / 2), e.y - (d.y + d.h / 2)); if (dd < bd) { bd = dd; best = aim; } } a.aim = best; G.turnTime = 15000; });
+      await p.waitForTimeout(120);
+      await p.keyboard.press('Space');
+      await p.waitForFunction(() => MB.Combat.idle() && MB.Combat.projectiles.length === 0, null, { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(300);
+      const dealt = await st(p, () => 100 - MB.Game.players[1].hp);
+      ok(`${ch}: special deals more than any regular weapon`, dealt > 46, 'dealt ' + dealt);
+    }
+    // CPU uses its special when the meter is full
+    await st(p, () => { const s2 = { mode: 'cpu', p1: { charId: 'milo', loadout: 'balanced' }, p2: { charId: 'bao', loadout: 'balanced' }, mapId: 'meadow', bestOf: 3, cpuLevel: 'hard' }; MB.Game.startMatch(s2); });
+    await p.waitForFunction(() => MB.Game.phase === 'turn', null, { timeout: 5000 });
+    await st(p, () => { const G = MB.Game, a = G.players[0], c = G.players[1]; c.meter = 100; c.x = a.x + 260; c.y = MB.World.colTop(c.x + 20) - c.h; G.turnTime = 50; });
+    await p.waitForFunction(() => MB.Game.players[1].stats.shots >= 1, null, { timeout: 16000 }).catch(() => {});
+    const cpu = await st(p, () => ({ meter: MB.Game.players[1].meter, shots: MB.Game.players[1].stats.shots }));
+    ok('CPU fires its special when the meter is full', cpu.shots === 1 && cpu.meter === 0, JSON.stringify(cpu));
+    ok('No page errors (specials)', errs.length === 0, errs.join(' | '));
+    await p.close();
+  });
+
   await run('menus', async () => {
     const p = await b.newPage({ viewport: { width: 1000, height: 560 } });
     const errs = []; p.on('pageerror', e => errs.push(e.message));

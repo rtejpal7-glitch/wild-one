@@ -28,6 +28,7 @@
       image(c.art + 'portrait.png');
     }
     for (const w of MB.WEAPONS) { image(w.icon); image(w.ammoIcon); image(w.held.src); }
+    for (const id in MB.SPECIALS) image(MB.SPECIALS[id].held.src);
     image('assets/ui/round-score-frame.svg');
   }
 

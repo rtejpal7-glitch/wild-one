@@ -100,7 +100,7 @@
   // Event hooks from gameplay
   function onFire(p, weapon) {
     const a = ensureAnim(p);
-    if (weapon.type === 'grenade') a.throwT = 0;
+    if (!weapon.held.twoHanded) a.throwT = 0;
     else { a.kick = 1; a.kickRot = 1; if (weapon.type === 'burst') a.burstShake = 1; }
   }
   function onLand(p, speed) { ensureAnim(p).land = clamp(speed / 10, 0.35, 1); }
@@ -240,7 +240,7 @@
   function drawCharacter(ctx, p, opts = {}) {
     const c = MB.CHARACTERS[p.charId];
     const a = ensureAnim(p);
-    const weapon = MB.WEAPONS[opts.weaponIndex !== undefined ? opts.weaponIndex : p.weaponIndex];
+    const weapon = opts.weapon || (p.specialArmed && opts.weaponIndex === undefined ? MB.SPECIALS[p.charId] : MB.WEAPONS[opts.weaponIndex !== undefined ? opts.weaponIndex : p.weaponIndex]);
     const t = a.time;
     const running = p.onGround && Math.abs(p.vx) > 0.25;
     const airborne = !p.onGround;
@@ -335,13 +335,13 @@
       nearHand = tt < 0.35 ? [lerp(hold.rear[0], back[0], e), lerp(hold.rear[1], back[1], e)] : [lerp(back[0], fwd[0], Math.min(1, sw * 1.6)), lerp(back[1], fwd[1] + 4, Math.min(1, sw * 1.6))];
       grenadeVisible = tt < 0.42;
     }
-    if (!twoHanded && p.ammo && p.ammo[p.weaponIndex] <= 0 && a.throwT >= 1) grenadeVisible = false;
+    if (!twoHanded && !p.specialArmed && p.ammo && p.ammo[p.weaponIndex] <= 0 && a.throwT >= 1) grenadeVisible = false;
 
     if (c.mount) {
       // Tail/legs already drawn; body, head, then the harness mount and weapon in front.
       drawLayer(ctx, c, 'torso');
       withPivot(ctx, conv(c, c.neck), headRot, () => drawLayer(ctx, c, 'head'));
-      if (showWeapon) drawMount(ctx, c, weapon, hold, twoHanded ? true : (a.throwT >= 0.42 && !(p.ammo && p.ammo[p.weaponIndex] <= 0)));
+      if (showWeapon) drawMount(ctx, c, weapon, hold, twoHanded ? true : (a.throwT >= 0.42 && (p.specialArmed || !(p.ammo && p.ammo[p.weaponIndex] <= 0))));
       ctx.restore();
       if (a.ko > 0.6) { const hc = conv(c, c.neck); for (let i = 0; i < 3; i++) { const an = t * 4 + i * TAU / 3; MB.FX.drawStar(ctx, hc[0] + Math.cos(an) * 14, hc[1] - 24 + Math.sin(an) * 4, 3.4, '#ffe36e', an); } }
       ctx.restore();

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="220" viewBox="0 0 100 110"><title>Banana bunch (special)</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff59a"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09a12"/></linearGradient></defs>
+<g stroke="#142238" stroke-width="4.5" stroke-linejoin="round" fill="url(#b)">
+<path d="M48 30 Q14 40 16 86 Q20 100 30 94 Q28 60 52 40Z"/>
+<path d="M50 30 Q30 52 40 100 Q48 108 54 98 Q46 64 56 38Z"/>
+<path d="M52 30 Q60 58 68 100 Q76 106 80 96 Q72 60 58 34Z"/>
+<path d="M54 30 Q84 44 90 84 Q90 98 80 92 Q76 58 56 38Z"/>
+</g>
+<rect x="44" y="16" width="16" height="18" rx="4" fill="#7a5530" stroke="#142238" stroke-width="4"/>
+<g stroke="#fff9c8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"><path d="M24 70 Q26 54 40 44"/><path d="M44 80 Q42 62 48 48"/></g>
+<g fill="#5a3a12"><circle cx="30" cy="94" r="2.5"/><circle cx="50" cy="102" r="2.5"/><circle cx="74" cy="100" r="2.5"/><circle cx="85" cy="92" r="2.5"/></g>
+</svg>

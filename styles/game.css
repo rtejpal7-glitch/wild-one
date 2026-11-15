@@ -248,3 +248,5 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; margin: 0 .1em;
 
 .map-grid { grid-template-columns: repeat(5, 1fr) !important; gap: calc(var(--u)*9) !important; }
 .map-desc { font-size: calc(var(--u)*10) !important; }
+
+.tbtn.r7 { right: calc(var(--u)*146); bottom: calc(var(--u)*168); width: calc(var(--u)*46); height: calc(var(--u)*46); background: rgba(255,190,40,.6); }

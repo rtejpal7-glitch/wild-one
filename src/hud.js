@@ -16,7 +16,7 @@
 
   // ------------------------------------------------------------------ health panel
   function healthPanel(ctx, x, y, p, alignRight, G) {
-    const w = 286, h = 80, slot = MB.SLOT_COLORS[p.id], accent = slot.accent;
+    const w = 286, h = 94, slot = MB.SLOT_COLORS[p.id], accent = slot.accent;
     const d = disp[p.id] || (disp[p.id] = { hp: p.hp, ghost: p.hp, ghostHold: 0 });
     // Smooth the bar; the "ghost" trails behind to show recent damage.
     d.hp += (p.hp - d.hp) * 0.25;
@@ -70,6 +70,28 @@
     ctx.restore();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 22px ' + FONT; ctx.textAlign = alignRight ? 'left' : 'right';
     ctx.fillText(Math.max(0, Math.ceil(p.hp)) + ' HP', alignRight ? bx : bx + bw, y + 48);
+    // Special meter (thin bar under the health bar).
+    {
+      const max = MB.SPECIAL_METER.max, k = Math.min(1, (p.meter || 0) / max), full = k >= 1;
+      const mx = alignRight ? x + 12 : x + 72, my = y + 82, mw = w - 84, mh = 8, t = performance.now();
+      rr(ctx, mx, my, mw, mh, 4); ctx.fillStyle = '#2a2140'; ctx.fill();
+      if (k > 0) {
+        ctx.save(); rr(ctx, mx, my, mw, mh, 4); ctx.clip();
+        const g = ctx.createLinearGradient(mx, 0, mx + mw, 0);
+        g.addColorStop(0, '#ffb347'); g.addColorStop(0.5, '#ff5fa2'); g.addColorStop(1, '#b07bff');
+        ctx.fillStyle = g;
+        if (alignRight) ctx.fillRect(mx + mw * (1 - k), my, mw * k, mh); else ctx.fillRect(mx, my, mw * k, mh);
+        if (full) { const sx = mx + ((t / 6) % (mw + 60)) - 30; const sg = ctx.createLinearGradient(sx - 20, 0, sx + 20, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.8)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sg; ctx.fillRect(mx, my, mw, mh); }
+        ctx.restore();
+      }
+      if (full) { ctx.save(); ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 8 + 4 * Math.sin(t / 150); rr(ctx, mx, my, mw, mh, 4); ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
+      ctx.font = '900 9px ' + FONT; ctx.textBaseline = 'middle';
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      const label = p.specialArmed ? '★ ' + MB.SPECIALS[p.charId].name.toUpperCase() + ' ARMED' : full ? '★ SPECIAL READY — PRESS F' : 'SPECIAL ' + Math.floor(k * 100) + '%';
+      ctx.fillStyle = full ? '#ffe680' : '#b8a8d8';
+      ctx.fillText(label, alignRight ? mx + mw : mx, my - 5);
+      ctx.textBaseline = 'alphabetic';
+    }
     const tags = [];
     if (p.shieldHits > 0) tags.push(['◆ SHIELD ×' + p.shieldHits, '#7de3ff']);
     if (p.status && p.status.burn > 0 && p.hp > 0) tags.push(['🔥 BURNING ' + p.status.burn, '#ff9a3d']);
@@ -84,7 +106,7 @@
 
   // ------------------------------------------------------------------ weapon deck
   const CARD = { selW: 77, selH: 99.4, sideW: 67.2, sideH: 86.8, off: 44.1, sideDy: 5.6, selDy: -2.8, tilt: 0.14 };
-  function deckCenter(p) { return { x: p.id === 1 ? 126 : 874, y: 147 }; }
+  function deckCenter(p) { return { x: p.id === 1 ? 126 : 874, y: 160 }; }
   // Single source of truth for card positions; used by drawing AND hit-testing.
   function deckLayout(p) {
     const c = deckCenter(p);
@@ -168,6 +190,30 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
+  // Gold card shown in front of the deck while a special attack is armed.
+  function specialCard(ctx, p, c) {
+    const sp = MB.SPECIALS[p.charId], w = 84, h = 108, x = c.x - w / 2, y = c.y - 3 - h / 2, t = performance.now();
+    ctx.save();
+    ctx.translate(c.x, c.y); ctx.scale(1 + 0.03 * Math.sin(t / 160), 1 + 0.03 * Math.sin(t / 160)); ctx.translate(-c.x, -c.y);
+    ctx.shadowColor = 'rgba(255,211,77,.9)'; ctx.shadowBlur = 18;
+    rr(ctx, x, y, w, h, 10);
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#fff3a0'); g.addColorStop(0.45, '#ffc22e'); g.addColorStop(1, '#d4740e');
+    ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fffbe0'; ctx.stroke();
+    ctx.save(); rr(ctx, x, y, w, h, 10); ctx.clip();
+    const sx = x - 40 + ((t / 5) % (w + 80)); const sg = ctx.createLinearGradient(sx - 20, 0, sx + 20, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.6)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg; ctx.fillRect(x, y, w, h); ctx.restore();
+    const img = MB.Assets.image(sp.held.src);
+    if (MB.Assets.ready(img)) { const box = 62, sc = Math.min(box / img.naturalWidth, box / img.naturalHeight); ctx.drawImage(img, c.x - img.naturalWidth * sc / 2, y + 40 - img.naturalHeight * sc / 2, img.naturalWidth * sc, img.naturalHeight * sc); }
+    ctx.beginPath(); ctx.roundRect(x + 2, y + h - 30, w - 4, 28, [0, 0, 8, 8]); ctx.fillStyle = '#5a2a08'; ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffe680';
+    const words = sp.name.toUpperCase().split(' ');
+    ctx.font = '900 10px ' + FONT;
+    if (words.length > 1) { ctx.fillText(words[0], c.x, y + h - 22); ctx.fillText(words.slice(1).join(' '), c.x, y + h - 10); } else ctx.fillText(words[0], c.x, y + h - 16);
+    ctx.font = '900 11px ' + FONT; ctx.fillStyle = '#5a2a08'; ctx.fillText('★ SPECIAL ★', c.x, y + 9);
+    ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
   function deck(ctx, p, G) {
     const targets = deckLayout(p);
     // Smooth slot transitions: each weapon card eases from its old slot to its new one.
@@ -181,10 +227,11 @@
       return Object.assign({}, t, { cx: a.cx, cy: a.cy, w: a.w, h: a.h, angle: a.angle });
     });
     for (const c of drawList) weaponCard(ctx, p, c, isActive && hover && hover.playerId === p.id && hover.index === c.index && c.slot !== 'center', dim);
+    if (p.specialArmed) specialCard(ctx, p, deckCenter(p));
     if (isActive && !p.isCPU) {
       const c = deckCenter(p);
       ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,25,50,.55)';
-      const label = 'Q / 1-7 SWITCH · TAB ARSENAL';
+      const label = 'Q / 1-7 SWITCH · TAB ARSENAL' + (p.meter >= MB.SPECIAL_METER.max ? ' · F SPECIAL' : '');
       const tw = ctx.measureText(label).width + 14;
       rr(ctx, c.x - tw / 2, c.y + 60, tw, 15, 7.5); ctx.fill();
       ctx.fillStyle = '#e6f6ff'; ctx.fillText(label, c.x, c.y + 71); ctx.textAlign = 'left';
@@ -273,7 +320,16 @@
     ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.9;
     ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < maxN; i += 2) { if (brk.has(i)) ctx.moveTo(pts[i], pts[i + 1]); else ctx.lineTo(pts[i], pts[i + 1]); } ctx.stroke();
     ctx.setLineDash([]);
-    if (crazy) {
+    if (pr.sim.end.type === 'split' && pr.sim.last) {
+      // Banana Barrage: show where the five bananas will fly after the split.
+      ctx.setLineDash([3, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffe680';
+      for (const ch of MB.Combat.splitChildren(pr.sim.last)) {
+        const r = MB.Physics.simulate(ch, MB.World.solids, G.players.filter(q => q.id !== p.id && q.hp > 0), 300);
+        ctx.beginPath(); ctx.moveTo(r.pts[0], r.pts[1]); for (let i = 2; i < r.pts.length; i += 2) ctx.lineTo(r.pts[i], r.pts[i + 1]); ctx.stroke();
+        if (r.end.type !== 'out') { ctx.beginPath(); ctx.arc(r.end.x, r.end.y, 5, 0, TAU); ctx.stroke(); }
+      }
+      ctx.setLineDash([]);
+    } else if (crazy) {
       // Unpredictable after the first bounce: show a wobbling question mark.
       const qx = pts[pr.sim.firstBounce], qy = pts[pr.sim.firstBounce + 1] - 16 + Math.sin(performance.now() / 150) * 2;
       ctx.font = '900 20px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#13213a'; ctx.strokeText('?', qx, qy); ctx.fillStyle = '#ff9ad5'; ctx.fillText('?', qx, qy);

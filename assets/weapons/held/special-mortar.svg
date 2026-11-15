@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 240 100"><title>Shell mortar (special)</title>
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c27a"/><stop offset=".5" stop-color="#b9772f"/><stop offset="1" stop-color="#6e4318"/></linearGradient>
+<linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d8e6"/><stop offset=".5" stop-color="#5f7590"/><stop offset="1" stop-color="#2a3a52"/></linearGradient></defs>
+<g stroke="#142238" stroke-width="5" stroke-linejoin="round">
+<path d="M40 18 L196 26 Q214 28 214 40 L214 60 Q214 72 196 74 L40 82 Q22 82 22 64 L22 36 Q22 18 40 18Z" fill="url(#m)"/>
+<rect x="206" y="20" width="22" height="60" rx="8" fill="url(#s)"/>
+<path d="M60 24 Q110 6 160 26 L160 74 Q110 94 60 76Z" fill="url(#s)"/>
+</g>
+<g fill="none" stroke="#6e4318" stroke-width="4" opacity=".8"><path d="M80 30 l14 10 l-6 16 l-18 0 l-4 -16z"/><path d="M118 26 l16 10 l-4 18 l-18 2 l-6 -18z"/></g>
+<path d="M70 30 Q110 14 150 30" stroke="#ffe7b0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+</svg>

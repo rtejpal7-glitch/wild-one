@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 240 100"><title>Thunder hammer (special)</title>
+<defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6eef6"/><stop offset=".5" stop-color="#7a8ea6"/><stop offset="1" stop-color="#34445e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a35f"/><stop offset="1" stop-color="#7a4f2a"/></linearGradient></defs>
+<g stroke="#142238" stroke-width="5" stroke-linejoin="round">
+<rect x="10" y="42" width="170" height="16" rx="7" fill="url(#w)"/>
+<rect x="166" y="8" width="66" height="84" rx="12" fill="url(#h)"/>
+<rect x="158" y="30" width="16" height="40" rx="4" fill="#ffd23f"/>
+</g>
+<path d="M206 22 l-14 24 h12 l-10 26 l22 -32 h-12 l10 -18z" fill="#ffe36e" stroke="#142238" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M176 16 H222" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<g stroke="#5a3818" stroke-width="2"><path d="M40 42 V58 M70 42 V58 M100 42 V58"/></g>
+</svg>

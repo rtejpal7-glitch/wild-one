@@ -24,7 +24,7 @@
       facing: slot === 1 ? 1 : -1, onGround: true, standingOn: null, coyote: 0, jumpBuf: 0, dropFrom: null, dropTimer: 0,
       aim: 25, hp: 100, shieldHits: 0, ammo: ld.ammo.slice(), weaponIndex: start,
       recent: [start, ...MB.WEAPONS.map((w, i) => i).filter(i => i !== start)].slice(0, 3),
-      status: { burn: 0, frozen: 0 }, speedMul: 1, jumpMul: 1,
+      status: { burn: 0, frozen: 0 }, speedMul: 1, jumpMul: 1, meter: 0, specialArmed: false,
       notice: '', noticeTimer: 0, flash: 0, invuln: 0, cooldown: 0, firedThisTurn: false, victory: false, ko: false,
       stats: { shots: 0, hits: 0, damage: 0 }, prevDown: false, aimHold: 0, anim: null, deckAnim: null
     };
@@ -122,9 +122,33 @@
 
   // ---------------------------------------------------------------- weapons
   function recordRecent(p, index) { p.recent = [index, ...p.recent.filter(i => i !== index)].slice(0, 3); }
+  // Special meter --------------------------------------------------------
+  function addMeter(p, amount) {
+    if (!p || !(amount > 0) || G.mode === 'demo') return;
+    const max = MB.SPECIAL_METER.max, was = p.meter;
+    p.meter = Math.min(max, p.meter + amount);
+    if (was < max && p.meter >= max) {
+      const sp = MB.SPECIALS[p.charId];
+      MB.HUD.toast(MB.CHARACTERS[p.charId].name + ' — ' + sp.name.toUpperCase() + ' READY! (F)', '#ffd34d');
+      MB.Audio.play('specialReady');
+      MB.FX.burst(p.x + p.w / 2, p.y + p.h / 2, { kind: 'star', count: 12, colors: ['#ffe36e', '#fff'], speed: 3, life: 34, size: 4, gravity: 0 });
+    }
+  }
+  function toggleSpecial(p) {
+    if (!p || G.phase !== 'turn' || p.id !== G.activeId || p.firedThisTurn || p.hp <= 0) return false;
+    if (!p.specialArmed && p.meter < MB.SPECIAL_METER.max) { p.notice = 'SPECIAL NOT READY — ' + Math.floor(p.meter) + '%'; p.noticeTimer = 1200; MB.Audio.play('empty'); return false; }
+    p.specialArmed = !p.specialArmed;
+    const sp = MB.SPECIALS[p.charId];
+    p.notice = p.specialArmed ? sp.name.toUpperCase() + ' ARMED — SPACE TO FIRE' : 'SPECIAL PUT AWAY'; p.noticeTimer = 1600;
+    MB.Audio.play(p.specialArmed ? 'specialArm' : 'weaponSwitch');
+    if (MB.Arsenal) MB.Arsenal.refresh();
+    return true;
+  }
+
   function selectWeapon(p, index, source) {
     if (!p || index < 0 || index >= MB.WEAPONS.length) return false;
     if (G.phase !== 'turn' || p.id !== G.activeId || p.firedThisTurn || p.hp <= 0) return false;
+    if (p.specialArmed) { p.specialArmed = false; if (p.weaponIndex === index) { MB.Audio.play('weaponSwitch'); return true; } }
     if (p.weaponIndex === index) return true;
     p.weaponIndex = index;
     recordRecent(p, index);
@@ -320,6 +344,7 @@
     if (G.phase === 'turn' && !act.isCPU && act.hp > 0) {
       for (const e of edges) {
         if (e === 'fire') MB.Combat.fire(act, G);
+        else if (e === 'special') toggleSpecial(act);
         else if (e === 'nextWeapon') cycleWeapon(act);
         else if (/^weapon\d$/.test(e)) selectWeapon(act, +e.slice(6) - 1);
         if (G.phase !== 'turn') break;
@@ -392,7 +417,7 @@
 
   Object.assign(G, {
     makePlayer, playerById, active, other, startMatch, startRound, startDemo, setDemoFighters, beginTurn, endTurn, nextRound,
-    recordRecent, selectWeapon, cycleWeapon, totalAmmo, onShotFired, onExplosion, onKnockout, step, stepDemo, finishRound
+    recordRecent, selectWeapon, cycleWeapon, addMeter, toggleSpecial, totalAmmo, onShotFired, onExplosion, onKnockout, step, stepDemo, finishRound
   });
   MB.Game = G;
 })(window.MB);

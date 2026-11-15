@@ -14,6 +14,7 @@ It also works straight from `file://`. The UI font (Lilita One) loads from Googl
 | Crouch (on the ground) / drop through a floating island / fast-fall | ↓ |
 | Aim up / down | A or W / D or S |
 | Fire | Space |
+| Arm / disarm special attack (when the Special meter is full) | F (★ button on touch) |
 | Next weapon / pick directly | Q / 1–7 (or click a deck card) |
 | Full arsenal | Tab or E |
 | Pause | Esc or P |
@@ -93,6 +94,25 @@ Tuck, Rocco, Ozzie and Kira are cut straight from the reference sheet in `assets
 | 7 | Frost Bomb | status | Icy blast; frozen fighters run at 45 % speed and jump lower on their next turn (also puts out fire) |
 
 Every blast, fire patch and swarm can hurt both fighters. Kits: Balanced, Demolition, Grenadier, Gunner and **Chaos** (specials-heavy). Ammo crates give basic ammo plus one random special.
+
+## Special attacks
+Each fighter has a **Special meter** under their health bar. It fills from:
+- damage dealt with regular weapons (×1.1),
+- +6 for every regular shot fired,
+- damage taken (×0.5, so the fighter who is behind catches up).
+
+At 100 % the bar glows and **F** arms the fighter's special (gold card in the deck). **Space** fires it. It costs no ammo, empties the meter, and the meter resets every round. The CPU uses its special too.
+
+| Fighter | Special | What it does | Typical damage |
+|---|---|---|---|
+| Milo | Banana Barrage | Giant banana that splits into 5 bananalets at the top of its arc | ~88 |
+| Bao | Bamboo Lance | Fast, flat lance that pierces through floating islands | 58 |
+| Tuck | Shell Shock | Mortar shell with a huge 115 px blast | 55 |
+| Rocco | Thunder Stomp | Shockwave that rolls along the ground and launches targets | 52 |
+| Ozzie | Feather Storm | Fan of 10 razor feathers in rapid bursts | ~70 |
+| Kira | Mega Boomerang | Curving boomerang that hits on the way out and again on the way back | ~80 |
+
+The strongest regular weapon is the grenade (46 max).
 
 ## Camera and arena size
 The arenas are 1600×896 world units (60% larger than the screen). The camera frames both fighters, plus any shot in flight and any meteor warning:

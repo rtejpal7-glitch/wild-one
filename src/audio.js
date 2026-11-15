@@ -108,6 +108,10 @@
     boing(strength = 1) { if (!gate('boing', 60)) return; tone(220 + Math.random() * 120, 0.22, { type: 'sine', to: 720 + Math.random() * 300, vol: 0.18 * Math.max(0.5, strength) }); },
     frost() { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.08, delay: i * 0.04 })); noise(0.5, { freq: 6000, to: 2500, vol: 0.2, filter: 'highpass' }); },
     portal() { tone(300, 0.35, { type: 'sine', to: 1200, vol: 0.14 }); tone(450, 0.3, { type: 'triangle', to: 1600, vol: 0.08, delay: 0.05 }); },
+    specialReady() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.13, delay: i * 0.07 })); },
+    specialArm() { tone(220, 0.35, { type: 'sawtooth', to: 880, vol: 0.09 }); tone(440, 0.3, { type: 'triangle', to: 1320, vol: 0.1, delay: 0.05 }); },
+    specialFire() { noise(0.5, { freq: 500, to: 3000, vol: 0.25, filter: 'bandpass', q: 0.6 }); tone(110, 0.5, { type: 'sawtooth', to: 55, vol: 0.18 }); tone(880, 0.3, { type: 'triangle', to: 1760, vol: 0.1 }); },
+    whoosh() { if (!gate('whoosh', 40)) return; noise(0.12, { freq: 1800, to: 4200, vol: 0.12, filter: 'bandpass', q: 1.4 }); },
     ko() { tone(440, 0.6, { type: 'triangle', to: 110, vol: 0.18 }); }
   };
 
