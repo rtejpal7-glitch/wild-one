@@ -12,13 +12,16 @@
 
   // Render at device resolution so artwork stays crisp at any window size.
   function resize() {
+    // Fit inside the safe area (notches, rounded corners, home indicator) on phones.
+    const ins = MB.Mobile ? MB.Mobile.insets() : { top: 0, right: 0, bottom: 0, left: 0 };
     const vw = window.innerWidth, vh = window.innerHeight;
-    const cssW = Math.min(vw, vh * VW / VH), cssH = cssW * VH / VW;
+    const aw = Math.max(100, vw - ins.left - ins.right), ah = Math.max(60, vh - ins.top - ins.bottom);
+    const cssW = Math.min(aw, ah * VW / VH), cssH = cssW * VH / VW;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const scale = Math.max(0.5, cssW * dpr / VW);
     canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
     canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
-    const left = (vw - cssW) / 2, top = (vh - cssH) / 2;
+    const left = ins.left + (aw - cssW) / 2, top = ins.top + (ah - cssH) / 2;
     canvas.style.left = left + 'px'; canvas.style.top = top + 'px';
     Object.assign(ui.style, { left: left + 'px', top: top + 'px', width: cssW + 'px', height: cssH + 'px' });
     ui.style.setProperty('--u', (cssW / VW) + 'px');
@@ -66,10 +69,12 @@
       for (const b of MB.Combat.projectiles) if (b.y > -80 && b.y < H && b.x > -40 && b.x < W + 40) { add(b.x - 90, b.y - 70); add(b.x + 90, b.y + 70); }
       for (const w of MB.Hazards.warnings) { add(w.x - 60, w.y - 80); add(w.x + 60, w.y + 30); }
       if (!isFinite(x0)) { x0 = 0; x1 = W; y0 = 0; y1 = H; }
-      tz = Math.max(Z_MIN, Math.min(Z_MAX, VW / (x1 - x0), (VH - 10 - HUD_TOP) / (y1 - y0)));
+      // On phones, keep the fighters clear of the thumbs at the bottom of the screen.
+      const BOT = 10 + (MB.Touch ? MB.Touch.reserveBottom() : 0);
+      tz = Math.max(Z_MIN, Math.min(Z_MAX, VW / (x1 - x0), (VH - BOT - HUD_TOP) / (y1 - y0)));
       tcx = (x0 + x1) / 2;
       // Put the framed box in the screen area below the HUD.
-      tcy = (y0 + y1) / 2 - ((HUD_TOP + VH - 10) / 2 - VH / 2) / tz;
+      tcy = (y0 + y1) / 2 - ((HUD_TOP + VH - BOT) / 2 - VH / 2) / tz;
     }
     [tcx, tcy] = clampCam(tcx, tcy, tz);
     if (snap) { cam.zoom = tz; cam.cx = tcx; cam.cy = tcy; return; }
@@ -298,7 +303,7 @@
   // ------------------------------------------------------------------ boot
   function boot() {
     MB.Assets.preloadAll();
-    MB.Arsenal.build(); MB.Screens.build(); MB.Touch.build();
+    MB.Arsenal.build(); MB.Screens.build(); MB.Touch.build(); MB.Mobile.build();
     MB.Game.startDemo('meadow');
     resize();
     MB.Screens.go('title');

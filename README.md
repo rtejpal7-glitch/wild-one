@@ -2,6 +2,31 @@
 
 A browser-based, turn-based cartoon artillery brawler inspired by *Wild Ones*. Plain HTML/CSS/JS, no build step.
 
+> **This is the `mobile` branch**: the phone/tablet edition with touch controls. The PC edition lives on `main`.
+> Keyboard and mouse still work here, so the same build also plays on a desktop.
+
+## Mobile edition
+Play in **landscape** (portrait shows a "rotate your phone" card and pauses the match).
+On Android the first tap switches to fullscreen and locks landscape. On iPhone use *Share → Add to Home Screen* for a fullscreen app (`manifest.webmanifest`).
+
+| Control | Where | What it does |
+|---|---|---|
+| Joystick | bottom-left | push left / right to run · push **down** to crouch or drop through a floating island · flick **up** to jump (hold for a higher jump) · snaps back to centre when released |
+| Aim pad | right half, below the weapon decks | **drag up / down** to raise or lower the aim (95° range over ~55 % of the screen height, so fine nudges are easy); a dial beside your finger shows the angle, mirrored when you face left; limited to -10°…85° like the keyboard |
+| FIRE | bottom-right | fires the selected weapon (turns gold when the special is armed) |
+| JUMP | left of FIRE | jump (hold for higher) |
+| ◀ weapon ▶ | above FIRE | previous / next weapon with ammo; tap the name for the full arsenal |
+| ★ | left of the weapon pill | fills with the Special meter; tap when full to arm the special |
+| ☰ / II | above the weapon pill | arsenal / pause |
+| Weapon cards | top corners | tap a card to equip it |
+
+How it is built:
+- `src/touch.js`: all touch controls. Each control follows its own finger (pointer capture), so you can run, aim and fire at the same time. Controls feed the same input actions as the keyboard; aiming adds a clamped angle change through `MB.Input.addAim`.
+- `src/mobile.js`: mobile shell. It handles safe areas (notch and home indicator), the thumb-size unit `--t`, the portrait card, blocking pinch/double-tap zoom, pull-to-refresh and long-press menus, and fullscreen.
+- On a phone the logical screen widens to the device's shape (up to 1240×560) so there are no black bars, and the HUD spreads to the edges. Controls turn see-through when a fighter stands behind them.
+- The camera keeps a little room at the bottom for thumbs, and menus hide keyboard hints and show touch help.
+- Touch controls appear automatically on touch screens (Settings → Touch controls: Auto / On / Off).
+
 ## Run
 Open `index.html` through any static server (e.g. VS Code Live Server, or `python3 -m http.server` in this folder).
 It also works straight from `file://`. The UI font (Lilita One) loads from Google Fonts; offline it falls back to Arial Black.
@@ -44,7 +69,9 @@ src/ai.js             CPU opponent (uses the same simulation as the guide)
 src/hud.js            health panels, 3-card weapon deck, round/score/timer HUD, banners
 src/arsenal.js        full arsenal panel (DOM)
 src/screens.js        menus: title, characters, weapons, maps, versus, round/victory/defeat/draw, pause, settings, help
-src/touch.js          on-screen touch buttons
+src/touch.js          mobile touch controls: joystick, aim pad, FIRE/JUMP, weapon switcher, special, arsenal, pause
+src/mobile.js         mobile shell: safe areas, thumb unit, orientation card, gesture blocking, fullscreen
+manifest.webmanifest  home-screen app manifest (fullscreen, landscape); icons in assets/app/
 src/main.js           canvas scaling (HiDPI), fixed-step loop, camera, scene composition
 assets/characters/    rig layers: milo/bao cut from the original painted art; tuck/rocco/ozzie/kira cut from assets/source/new-roster-reference.png
 assets/weapons/held/  held-weapon SVGs (muzzle faces right, grip points in config.js)
@@ -52,6 +79,7 @@ assets/source/        original full-body sprites + legacy held art (not loaded a
 tools/build_layers.py regenerates Milo/Bao layers from assets/source
 tools/build_ref_characters.py  regenerates Tuck (tortoise), Rocco (rhino), Ozzie (ostrich), Kira (kangaroo) from the reference sheet
 tools/test.js         automated Playwright gameplay tests (97 checks)
+tools/test-mobile.js  touch tests on phone/tablet sizes (real multi-touch through DevTools): layout, joystick, aim, weapons, screens, safe area, full matches
 tools/soak.js         CPU-vs-CPU soak test: full matches on every map/fighter with per-step invariant checks
 test/rig.html         rig preview sheet (all characters × weapons × aim angles × facings)
 ```

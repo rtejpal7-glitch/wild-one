@@ -129,7 +129,7 @@
     p.meter = Math.min(max, p.meter + amount);
     if (was < max && p.meter >= max) {
       const sp = MB.SPECIALS[p.charId];
-      MB.HUD.toast(MB.CHARACTERS[p.charId].name + ' — ' + sp.name.toUpperCase() + ' READY! (F)', '#ffd34d');
+      MB.HUD.toast(MB.CHARACTERS[p.charId].name + ' — ' + sp.name.toUpperCase() + ' READY! ' + (MB.Touch && MB.Touch.enabled() ? '(★)' : '(F)'), '#ffd34d');
       MB.Audio.play('specialReady');
       MB.FX.burst(p.x + p.w / 2, p.y + p.h / 2, { kind: 'star', count: 12, colors: ['#ffe36e', '#fff'], speed: 3, life: 34, size: 4, gravity: 0 });
     }
@@ -139,7 +139,7 @@
     if (!p.specialArmed && p.meter < MB.SPECIAL_METER.max) { p.notice = 'SPECIAL NOT READY — ' + Math.floor(p.meter) + '%'; p.noticeTimer = 1200; MB.Audio.play('empty'); return false; }
     p.specialArmed = !p.specialArmed;
     const sp = MB.SPECIALS[p.charId];
-    p.notice = p.specialArmed ? sp.name.toUpperCase() + ' ARMED — SPACE TO FIRE' : 'SPECIAL PUT AWAY'; p.noticeTimer = 1600;
+    p.notice = p.specialArmed ? sp.name.toUpperCase() + ' ARMED — ' + (MB.Touch && MB.Touch.enabled() ? 'TAP FIRE' : 'SPACE TO FIRE') : 'SPECIAL PUT AWAY'; p.noticeTimer = 1600;
     MB.Audio.play(p.specialArmed ? 'specialArm' : 'weaponSwitch');
     if (MB.Arsenal) MB.Arsenal.refresh();
     return true;
@@ -158,11 +158,11 @@
     if (MB.Arsenal) MB.Arsenal.refresh();
     return true;
   }
-  function cycleWeapon(p) {
-    const n = MB.WEAPONS.length;
+  function cycleWeapon(p, dir) {
+    const n = MB.WEAPONS.length, d = dir < 0 ? -1 : 1;
     // Prefer the next weapon that still has ammo; fall back to plain cycling.
-    for (let k = 1; k <= n; k++) { const i = (p.weaponIndex + k) % n; if (p.ammo[i] > 0) return selectWeapon(p, i); }
-    return selectWeapon(p, (p.weaponIndex + 1) % n);
+    for (let k = 1; k <= n; k++) { const i = ((p.weaponIndex + d * k) % n + n) % n; if (p.ammo[i] > 0) return selectWeapon(p, i); }
+    return selectWeapon(p, ((p.weaponIndex + d) % n + n) % n);
   }
 
   // ---------------------------------------------------------------- pickups
@@ -287,6 +287,7 @@
     if (G.banner) { G.banner.t += S; if (G.banner.t > G.banner.life) G.banner = null; }
     const world = MB.World.physicsWorld();
     const edges = MB.Input.consume();
+    const touchAim = MB.Input.consumeAim();
     const act = active();
 
     if (G.phase === 'intro' && G.phaseTime > 1500) {
@@ -313,6 +314,7 @@
         const rate = 0.55 + Math.min(1, p.aimHold / 500) * 0.95;
         if (intent.aimUp) p.aim = Math.min(85, p.aim + rate);
         if (intent.aimDown) p.aim = Math.max(-10, p.aim - rate);
+        if (touchAim && !p.isCPU) p.aim = Math.max(-10, Math.min(85, p.aim + touchAim));
       }
       p.cooldown = Math.max(0, p.cooldown - S);
       p.noticeTimer = Math.max(0, p.noticeTimer - S); if (p.noticeTimer === 0) p.notice = '';
@@ -345,7 +347,8 @@
       for (const e of edges) {
         if (e === 'fire') MB.Combat.fire(act, G);
         else if (e === 'special') toggleSpecial(act);
-        else if (e === 'nextWeapon') cycleWeapon(act);
+        else if (e === 'nextWeapon') cycleWeapon(act, 1);
+        else if (e === 'prevWeapon') cycleWeapon(act, -1);
         else if (/^weapon\d$/.test(e)) selectWeapon(act, +e.slice(6) - 1);
         if (G.phase !== 'turn') break;
       }

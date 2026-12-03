@@ -87,7 +87,7 @@
       if (full) { ctx.save(); ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 8 + 4 * Math.sin(t / 150); rr(ctx, mx, my, mw, mh, 4); ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
       ctx.font = '900 9px ' + FONT; ctx.textBaseline = 'middle';
       ctx.textAlign = alignRight ? 'right' : 'left';
-      const label = p.specialArmed ? '★ ' + MB.SPECIALS[p.charId].name.toUpperCase() + ' ARMED' : full ? '★ SPECIAL READY — PRESS F' : 'SPECIAL ' + Math.floor(k * 100) + '%';
+      const label = p.specialArmed ? '★ ' + MB.SPECIALS[p.charId].name.toUpperCase() + ' ARMED' : full ? (MB.Touch && MB.Touch.enabled() ? '★ SPECIAL READY — TAP ★' : '★ SPECIAL READY — PRESS F') : 'SPECIAL ' + Math.floor(k * 100) + '%';
       ctx.fillStyle = full ? '#ffe680' : '#b8a8d8';
       ctx.fillText(label, alignRight ? mx + mw : mx, my - 5);
       ctx.textBaseline = 'alphabetic';
@@ -106,7 +106,7 @@
 
   // ------------------------------------------------------------------ weapon deck
   const CARD = { selW: 77, selH: 99.4, sideW: 67.2, sideH: 86.8, off: 44.1, sideDy: 5.6, selDy: -2.8, tilt: 0.14 };
-  function deckCenter(p) { return { x: p.id === 1 ? 126 : 874, y: 160 }; }
+  function deckCenter(p) { return { x: p.id === 1 ? 126 : W - 126, y: 160 }; }
   // Single source of truth for card positions; used by drawing AND hit-testing.
   function deckLayout(p) {
     const c = deckCenter(p);
@@ -231,7 +231,8 @@
     if (isActive && !p.isCPU) {
       const c = deckCenter(p);
       ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,25,50,.55)';
-      const label = 'Q / 1-7 SWITCH · TAB ARSENAL' + (p.meter >= MB.SPECIAL_METER.max ? ' · F SPECIAL' : '');
+      const touch = MB.Touch && MB.Touch.enabled();
+      const label = touch ? 'TAP A CARD OR ◀ ▶ TO SWITCH' + (p.meter >= MB.SPECIAL_METER.max ? ' · ★ SPECIAL' : '') : 'Q / 1-7 SWITCH · TAB ARSENAL' + (p.meter >= MB.SPECIAL_METER.max ? ' · F SPECIAL' : '');
       const tw = ctx.measureText(label).width + 14;
       rr(ctx, c.x - tw / 2, c.y + 60, tw, 15, 7.5); ctx.fill();
       ctx.fillStyle = '#e6f6ff'; ctx.fillText(label, c.x, c.y + 71); ctx.textAlign = 'left';

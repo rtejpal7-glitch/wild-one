@@ -5,6 +5,15 @@ window.MB = window.MB || {};
   'use strict';
 
   MB.VW = 1000;              // logical SCREEN width (HUD, menus, canvas)
+  // Mobile branch: phones are wider than 16:9 in landscape, so the logical screen widens to the
+  // device's aspect (height stays 560) instead of leaving black bars beside the arena.
+  // The HUD anchors to the screen edges, so it simply spreads out; the world is unchanged.
+  try {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+      const long = Math.max(window.innerWidth, window.innerHeight), short = Math.min(window.innerWidth, window.innerHeight);
+      if (short > 0) MB.VW = Math.round(Math.max(1000, Math.min(1240, 560 * long / short)));
+    }
+  } catch (e) { /* keep 1000 */ }
   MB.VH = 560;               // logical SCREEN height
   MB.W = 1600;               // WORLD width (arena); the camera zooms between the fighters
   MB.H = 896;                // WORLD height (same 16:9 shape, so fully zoomed out shows it all)

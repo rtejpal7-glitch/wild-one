@@ -12,6 +12,7 @@
   let context = 'menu';
   const handlers = Object.create(null);
   let gameQueue = [];
+  let aimDelta = 0;                // degrees of aim change requested by the touch aim pad
 
   for (const action in MB.BINDINGS) {
     for (const code of MB.BINDINGS[action]) (codeToActions[code] = codeToActions[code] || []).push(action);
@@ -58,7 +59,7 @@
     for (const a of actions) if (a === 'mute' || a === 'help') dispatch(a, e);
   }
   function onKeyUp(e) { held.delete(e.code); }
-  function clearHeld() { held.clear(); virtualHeld.clear(); gameQueue = []; }
+  function clearHeld() { held.clear(); virtualHeld.clear(); gameQueue = []; aimDelta = 0; }
 
   function dispatch(action, e) {
     const g = handlers.global;
@@ -81,13 +82,15 @@
     isHeld(action) {
       if (context !== 'game') return false;
       if (virtualHeld.has(action)) return true;
-      if (virtualHeld.has(action)) return true;
       const codes = MB.BINDINGS[action];
       for (let i = 0; i < codes.length; i++) if (held.has(codes[i])) return true;
       return false;
     },
     consume() { const q = gameQueue; gameQueue = []; return q; },
     clear: clearHeld,
+    // Touch aim pad: relative aim change in degrees, applied (and clamped) by the game step.
+    addAim(deg) { if (context === 'game') aimDelta += deg; },
+    consumeAim() { const d = aimDelta; aimDelta = 0; return d; },
     // Touch controls
     setVirtual(action, down) {
       if (context !== 'game') return;
